@@ -84,9 +84,9 @@ function tool(source: typeof oneDoc, short: [string,string], description: [strin
 export const toolbox = {
   compare: tool({...oneDoc, multiple:true,
     get hint(){return t('可混选 PDF、JPG、PNG 和 WebP','Choose two PDFs or images, in any combination')},
-  }, ['逐字核对合同，定位增删和修改','Check wording, amounts and signatures side by side'],
-    ['左侧放原稿，右侧放修订稿。逐字对比合同，或查看签章、手写和版面变化。','Compare the original on the left with the revision on the right. Check text, signatures and layout.'],
-    '图片对比 PDF对比 合同对比 合同审查 文字对比 差异 比较 修订 版本 签章 逐字 对照 diff compare comparison contract changes revision image pdf'),
+  }, ['逐字对比合同，复核金额、期限和条款','Review contract changes and export a PDF report'],
+    ['逐字核对合同，筛选金额、日期和否定词等变化，也可逐页检查签章与版面。','Review changes to amounts, dates and wording. Check signatures and layout across pages.'],
+    '图片对比 PDF对比 合同对比 合同审查 文字对比 复核 对比报告 金额 日期 期限 百分比 否定词 差异 比较 修订 版本 签章 逐字 对照 diff compare comparison contract changes review report revision image pdf'),
   pdf: tool(pdfFiles, ['编排、旋转或删除页面', 'Reorder, rotate or remove pages'],
     ['自由调整页面顺序、旋转或删除页面，轻松合并与拆分 PDF。', 'Reorder, rotate or remove pages, then merge or split your PDFs.'],
     '合并 拆分 分割 旋转 提取页面 排序 删页 merge split combine organize pdf'),

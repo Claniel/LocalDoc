@@ -1,0 +1,18 @@
+.visual-rail[hidden] {display:none}
+.visual-rail .change-header {flex-wrap:wrap;flex:none}
+.visual-summary {padding:12px 14px;font-size:12px;line-height:1.55;color:var(--muted-foreground);border-bottom:1px solid var(--border)}
+.visual-summary progress {display:block;width:100%;height:4px;border:0;background:var(--muted);border-radius:10px;overflow:hidden;margin:8px 0 10px;accent-color:var(--primary)}
+.visual-summary progress::-webkit-progress-bar {background:var(--muted)}
+.visual-summary progress::-webkit-progress-value {background:var(--primary);border-radius:10px}
+.visual-findings {position:relative;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px}
+.visual-finding {display:flex;align-items:center;width:100%;text-align:left;border:1px solid transparent;border-radius:10px;gap:10px;padding:9px 12px;line-height:1.45}
+.visual-finding:hover {background:var(--muted)}
+.visual-finding[aria-current=true] {background:var(--zone);border-color:var(--zone-border)}
+.visual-finding .visual-dot {flex:none;width:7px;height:7px;border-radius:50%;background:#db2777}
+.visual-finding[data-kind=revision] .visual-dot {background:#0aab7b}
+.visual-finding[data-kind=original] .visual-dot {background:#ed395b}
+.visual-finding[data-kind=failed] .visual-dot {background:#e29921}
+.visual-empty {display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:24px;text-align:center;font-size:13px;color:var(--muted-foreground)}
+@media(min-width:761px) and (max-width:1180px) {
+  .visual-findings {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+}

@@ -1,6 +1,7 @@
 import { t } from '@/lib/i18n'
 import type { Change } from './diff'
 import type { DocumentText } from './extract'
+import { focusLabel, type Focus } from './classify'
 
 export type Pair<T> = [T,T]
 export type Side = 0 | 1
@@ -39,7 +40,8 @@ export function context(text:string,start:number,end:number){
 
 export const visibleSpace = (value:string) => value.replaceAll('\n','↵').replaceAll('\t','⇥').replaceAll(' ','·')
 
-export function reportText(files:Pair<File>,docs:Pair<DocumentText>,changes:Change[],ignore:boolean) {
+export function reportText(files:Pair<File>,docs:Pair<DocumentText>,changes:Change[],ignore:boolean,
+  focus:Focus[][],reviewed:ReadonlySet<number>) {
   const rows=['LocalDoc · '+t('文字对比报告','Text comparison report')]
   for(const side of sides){
     const {pages}=docs[side]
@@ -51,9 +53,13 @@ export function reportText(files:Pair<File>,docs:Pair<DocumentText>,changes:Chan
   }
   rows.push(ignore?t('已忽略空白和换行','Whitespace ignored'):t('包含空白和换行','Whitespace included'),
     t('仅对比提取到的文字。请核对原件、签章、版面及 OCR 识别结果。','Extracted text only. Review the originals, signatures, layout and OCR accuracy.'),
-    t('文字差异共 ','Text changes · ')+changes.length)
+    t('文字差异共 ','Text changes · ')+changes.length+
+    t(' · 已复核 ',' · Reviewed ')+reviewed.size+t(' · 待复核 ',' · Pending ')+(changes.length-reviewed.size),
+    t('重点标签由规则匹配，请结合上下文核对。','Labels are rule-based hints. Verify each change in context.'))
   for(const [i,c] of changes.entries()){
-    rows.push('',(i+1)+'. '+labels()[kind(c)])
+    const tags = focus[i].map(focusLabel).join(' / ') || t('其他','Other')
+    const status = reviewed.has(i) ? t('已复核','Reviewed') : t('待复核','Pending')
+    rows.push('',(i+1)+'. '+labels()[kind(c)]+' · '+tags+' · '+status)
     for(const side of sides){
       const [start,end]=span(c,side)
       const doc=docs[side]

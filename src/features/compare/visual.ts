@@ -5,7 +5,7 @@ const maxPixels = 3_000_000
 const maxEdge = 2400
 const tolerance = 20
 
-export function compareVisual(a: HTMLCanvasElement, b: HTMLCanvasElement) {
+function samplePair(a: HTMLCanvasElement, b: HTMLCanvasElement) {
   const w = Math.max(a.width, b.width)
   const h = Math.max(a.height, b.height)
   const scale = Math.min(1, maxEdge / Math.max(w, h), Math.sqrt(maxPixels / (w * h)))
@@ -22,8 +22,35 @@ export function compareVisual(a: HTMLCanvasElement, b: HTMLCanvasElement) {
     return ctx.getImageData(0, 0, width, height)
   }
   const result = sample(a)
-  const pixels = result.data
   const other = sample(b).data
+  // Allow small rounding differences between the rasterized sizes of the same page.
+  const minAspect = Math.min(a.width * b.height, b.width * a.height)
+  const maxAspect = Math.max(a.width * b.height, b.width * a.height)
+  return { result, other, overlay, ctx, width, height, resized: minAspect < maxAspect * 0.995 }
+}
+
+function differentAt(pixels: Uint8ClampedArray, other: Uint8ClampedArray, i: number) {
+  // Compare each channel so a change of ink color is visible even at equal luminance.
+  return Math.abs(pixels[i] - other[i]) > tolerance
+    || Math.abs(pixels[i + 1] - other[i + 1]) > tolerance
+    || Math.abs(pixels[i + 2] - other[i + 2]) > tolerance
+}
+
+// Scan with the same resolution and threshold as the preview. Skip painting
+// the halo and release the scratch surface before moving on to the next page.
+export function measureVisual(a: HTMLCanvasElement, b: HTMLCanvasElement) {
+  const { result, other, overlay, width, height, resized } = samplePair(a, b)
+  overlay.width = overlay.height = 1
+  let changed = 0
+  for (let i = 0; i < result.data.length; i += 4) {
+    if (differentAt(result.data, other, i)) changed++
+  }
+  return { ratio: changed / (width * height), resized }
+}
+
+export function compareVisual(a: HTMLCanvasElement, b: HTMLCanvasElement) {
+  const { result, other, overlay, ctx, width, height, resized } = samplePair(a, b)
+  const pixels = result.data
   const radius = Math.max(1, Math.round(Math.max(width, height) / 600))
   const horizontal = new Uint8Array(width * height)
   let changed = 0
@@ -31,10 +58,7 @@ export function compareVisual(a: HTMLCanvasElement, b: HTMLCanvasElement) {
     const row = y * width
     for (let x = 0; x < width; x++) {
       const i = (row + x) * 4
-      // Compare each channel so a change of ink color is visible even at equal luminance.
-      const different = Math.abs(pixels[i] - other[i]) > tolerance
-        || Math.abs(pixels[i + 1] - other[i + 1]) > tolerance
-        || Math.abs(pixels[i + 2] - other[i + 2]) > tolerance
+      const different = differentAt(pixels, other, i)
       pixels[i] = 232
       pixels[i + 1] = 18
       pixels[i + 2] = 142
@@ -57,8 +81,5 @@ export function compareVisual(a: HTMLCanvasElement, b: HTMLCanvasElement) {
     }
   }
   ctx.putImageData(result, 0, 0)
-  // Allow small rounding differences between the rasterized sizes of the same page.
-  const minAspect = Math.min(a.width * b.height, b.width * a.height)
-  const maxAspect = Math.max(a.width * b.height, b.width * a.height)
-  return { overlay, ratio: changed / (width * height), resized: minAspect < maxAspect * 0.995 }
+  return { overlay, ratio: changed / (width * height), resized }
 }

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { PDFDocument, rgb } from 'pdf-lib'
 import { chineseText } from '../src/lib/exampleText'
 import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
@@ -72,7 +73,7 @@ test('合同示例逐字标出改价、改期、删词和新增条款，支持�
   await page.screenshot({ path: info.outputPath('compare.png'), fullPage: true, animations: 'disabled' })
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    button(page, '导出对比报告').click(),
+    button(page, '导出 TXT').click(),
   ])
   expect(download.suggestedFilename()).toMatch(/\.txt$/i)
   const report = await readFile(await download.path(), 'utf8')
@@ -87,6 +88,144 @@ test('合同示例逐字标出改价、改期、删词和新增条款，支持�
   await expect(page.locator('h1')).toHaveText('Image & PDF Compare')
   await expect(changes.first().locator('mark')).toHaveText(['2', '8'])
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})
+
+test('重点标签、类型和复核状态交叉筛选，切换语言和画面模式保留进度', async ({ page }) => {
+  await page.goto('/#compare')
+  await button(page, '试用示例').click()
+  const items = page.locator('.change-item')
+  const category = (key:string) => page.locator('.focus-strip [data-focus='+key+']')
+  const type = page.getByLabel('差异类型',{exact:true})
+  const status = page.getByLabel('复核状态',{exact:true})
+  await expect(items).toHaveCount(5)
+  await expect(page.locator('.focus-strip strong')).toHaveText(['5','1','1','1','1','1'])
+  await category('amount').click()
+  await type.selectOption('edit')
+  await status.selectOption('pending')
+  await expect(items).toHaveCount(1)
+  await button(page, '标记为已复核 · 1').click()
+  await expect(items).toHaveCount(0)
+  await expect(page.locator('.review-progress')).toContainText('已复核 1 / 5')
+  await category('percent').click()
+  await expect(items.locator('mark')).toHaveText(['5', '8'])
+  for (const label of ['原稿页码','修订稿页码']) await expect(page.getByLabel(label,{exact:true})).toHaveValue('1')
+  await type.selectOption('remove')
+  await expect(items).toHaveCount(0)
+  await button(page, '清除筛选').click()
+  await expect(items).toHaveCount(5)
+  await status.selectOption('reviewed')
+  await expect(items.locator('mark')).toHaveText(['2', '8'])
+  await button(page, '画面差异').click()
+  await expect(page.locator('.visual-finding')).toHaveCount(2)
+  await page.locator('.visual-finding').last().click()
+  await page.locator('.language-switch').click()
+  await button(page, 'Text changes').click()
+  await expect(page.getByLabel('Review status')).toHaveValue('reviewed')
+  await expect(button(page,'Mark as pending · 1')).toHaveAttribute('aria-pressed','true')
+  await expect(page.getByLabel('Original page',{exact:true})).toHaveValue('0')
+  await page.locator('.language-switch').click()
+  await button(page,'交换左右').click()
+  await button(page,'取消').click()
+  await page.locator('input[type=file]').setInputFiles([await pdf('a.pdf','A'),await pdf('b.pdf','B')])
+  await button(page,'取消').click()
+  await button(page,'画面差异').click()
+  await expect(page.getByLabel('原稿页码',{exact:true})).toHaveValue('0')
+  await button(page,'文字差异').click()
+  await page.getByLabel('整份 OCR',{exact:true}).click()
+  await button(page, '取消').click()
+  await expect(button(page,'取消复核 · 1')).toHaveAttribute('aria-pressed','true')
+  await page.getByLabel('忽略空白').click()
+  await button(page, '重新对比').click()
+  await expect(status).toHaveValue('all')
+  await expect(page.locator('.review-progress progress')).toHaveJSProperty('value',0)
+})
+
+test('长合同手动翻页不丢失当前组，在待复核列表中可逐项完成复核',async ({page})=>{
+  await page.goto('/#compare')
+  const pages = Array.from({length:52},(_,i)=>'Section '+i+' next payment USD ')
+  await page.locator('input[type=file]').setInputFiles([
+    await pdf('old.pdf',...pages.map(x=>x+'120')),
+    await pdf('new.pdf',...pages.map(x=>x+'150')),
+  ])
+  await button(page,'下一组').click()
+  await expect(page.locator('.change-item')).toHaveCount(2)
+  await button(page,'原稿上一页').click()
+  await expect(page.locator('.change-item')).toHaveCount(2)
+  await button(page,'下一处').click()
+  await expect(page.getByLabel('原稿页码',{exact:true})).toHaveValue('51')
+  await button(page,'标记为已复核 · 52').click()
+  await button(page,'清空').click()
+  await button(page,'清除标记并继续').click()
+  await button(page,'试用示例').click()
+  await button(page,'待复核 5').click()
+  for (let i=1;i<=5;i++) await button(page,'标记为已复核 · '+i).click()
+  await expect(page.getByText('已完成全部复核',{exact:true})).toBeVisible()
+  await button(page,'清除筛选').click()
+  await button(page,'取消复核 · 2').click()
+  await expect(button(page,'待复核 1')).toBeVisible()
+})
+
+test('筛选后仍导出所有文字变化和复核状态，A4 报告可在本地重新打开', async ({page},info) => {
+  await page.goto('/#compare')
+  await button(page,'试用示例').click()
+  await button(page,'标记为已复核 · 1').click()
+  await button(page,'标记为已复核 · 3').click()
+  await page.getByLabel('复核状态',{exact:true}).selectOption('pending')
+  await expect(page.locator('.change-item')).toHaveCount(3)
+  const download = async (name:string) => {
+    const [file] = await Promise.all([page.waitForEvent('download'),button(page,name).click()])
+    return file
+  }
+  const text = await readFile(await (await download('导出 TXT')).path(),'utf8')
+  expect(text).toContain('文字差异共 5 · 已复核 2 · 待复核 3')
+  expect(text).toContain('1. 修改 · 金额 · 已复核')
+  expect(text).toContain('3. 删除 · 否定词 · 已复核')
+  expect(text).toContain('4. 修改 · 百分比 · 待复核')
+  expect(text).toContain('5. 新增 · 其他 · 待复核')
+  const file = await download('导出 PDF 报告')
+  expect(file.suggestedFilename()).toMatch(/文字对比报告\.pdf$/)
+  const path = info.outputPath('LocalDoc-report.pdf')
+  await file.saveAs(path)
+  const doc = await PDFDocument.load(await readFile(path))
+  expect(doc.getTitle()).toBe('LocalDoc · 文字对比报告')
+  expect(doc.getPage(0).getWidth()).toBeCloseTo(595.28,1)
+  expect(doc.getPage(0).getHeight()).toBeCloseTo(841.89,1)
+  await page.goto('/#toImages')
+  await page.locator('input[type=file]').setInputFiles(path)
+  const rendered = await download('下载当前页')
+  await rendered.saveAs(info.outputPath('report-page.png'))
+  const { PNG } = createRequire(import.meta.url)('pngjs')
+  const {data} = PNG.sync.read(await readFile(await rendered.path()))
+  let red = 0, green = 0
+  for (let i=0;i<data.length;i+=4) {
+    if (data[i] > data[i+1]+65 && data[i] > data[i+2]+35) red++
+    if (data[i+1] > data[i]+50 && data[i+1] > data[i+2]+15) green++
+  }
+  expect(red).toBeGreaterThan(100)
+  expect(green).toBeGreaterThan(100)
+})
+
+test('画面逐页扫描可跳过相同页，定位修改和单侧多出的页面', async ({page},info) => {
+  await page.goto('/#compare')
+  await page.locator('input[type=file]').setInputFiles([
+    await pdf('A.pdf','Identical page','Amount USD 110'),
+    await pdf('B.pdf','Identical page','Amount USD 170','Additional appendix'),
+  ])
+  await button(page,'画面差异').click()
+  await expect(page.locator('.visual-summary')).toContainText('已检查 3 / 3 页')
+  await expect(page.locator('.visual-finding')).toHaveCount(2)
+  await page.locator('.visual-finding[data-kind=changed]').click()
+  await expect(page.getByLabel('原稿页码',{exact:true})).toHaveValue('1')
+  await page.locator('.visual-finding[data-kind=revision]').click()
+  await expect(page.getByLabel('修订稿页码',{exact:true})).toHaveValue('2')
+  await expect(page.getByText('此侧无对应页',{exact:true})).toBeVisible()
+  await button(page,'重新检查').click()
+  await expect(page.locator('.visual-finding')).toHaveCount(2)
+  await page.setViewportSize({width:320,height:680})
+  await page.locator('.language-switch').click()
+  await expect(page.getByText('Revision only',{exact:true})).toBeVisible()
+  await page.screenshot({path:info.outputPath('visual-mobile.png'),fullPage:true})
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
 test('双页合同的差异定位、交换原稿和修订稿、清空和相同文件复核', async ({ page }) => {

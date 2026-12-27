@@ -1,37 +1,29 @@
-## [下载便携版 · Download LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/download/v1.4.1/LocalDoc-Portable.zip)
+## [下载便携版 · Download LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/download/v1.5.0/LocalDoc-Portable.zip)
 
-解压 ZIP，使用新版桌面 Chrome 或 Edge 双击打开 **`LocalDoc.html`**。无需安装或注册，首次打开即可断网使用。请选择上方的便携版，GitHub 自动生成的 Source code 是源码包。
+解压 ZIP，用新版桌面 Chrome 或 Edge 打开 **`LocalDoc.html`**。首次使用即可断网，无需安装或注册。普通用户请下载上方的便携包，GitHub 自动生成的 Source code 供开发者使用。
 
-### v1.4.1 · 水印和脱敏，单页或整份都能导出
+### v1.5.0 · 合同智能对比
 
-只需要合同第 3 页？在「图片与 PDF 水印」或「智能打码脱敏」里翻到第 3 页，选择「PDF · 当前页」，即可保存一份单页 PDF。两款工具现在提供相同的四个选项。
+**「不得转让」少了一个「不」，怎么快速找到？** 打开「图片与 PDF 对比」→「试用示例」→「否定词」。两份合同会跳到对应条款。再点「百分比」，核对第 2 页从 5% 调到 8% 的费率。
 
-| 导出格式 | 下载内容 |
-| --- | --- |
-| PDF · 全部页面（默认） | 一份按原页序排列的 PDF |
-| PDF · 当前页 | 预览中的这一页，保存为单页 PDF |
-| PNG · 全部页面 | 一份 ZIP，每页一张图片，按 `p001`、`p002` 编号，单页也会打包 |
-| PNG · 当前页 | 直接下载一张 PNG |
+- **筛选重点**　按金额、日期与期限、百分比、否定词筛选，再选择新增、删除或修改。点击差异，两侧原文分别定位，红色标出原稿，绿色标出修订内容。
+- **逐条复核**　点击差异旁的圆圈标记已复核，选择「待复核」继续检查剩余条目。进度仅本次有效，关闭或刷新前请先导出。
+- **检查画面**　切换到「画面差异」，自动按相同页码检查整份文件，列出变化页和仅一侧有的页码。可暂停、继续或重新检查。若中途增删了页，请手动对齐。
+- **带走报告**　回到「文字差异」，导出适合打印的 A4 双栏 PDF，或便于复制的 TXT。两者均包含全部文字差异、页码、上下文和复核状态，不受筛选条件影响，不包含画面对比结果。
 
-- 导出前可查看总页数、当前页码或打包图片数。导出过程中可取消，已做的编辑会保留。
-- 导入图片时也默认选择「PDF · 全部页面」。要直接保存为一张图片，请改选「PNG · 当前页」。
-- 脱敏范围内没有遮罩时，导出按钮会禁用。整份导出时如有页面未打码，会提示复核。
+OCR 和规则标签可能遗漏内容，请对照原件检查文字、签章和版面。报告包含原文片段，请妥善保管。
 
-**分享前请逐页检查。** 水印不遮盖隐私。脱敏仅覆盖已框选区域，未打码页面仍可见。两个工具都会将页面转为图像，导出的 PDF 不保留原文字层或链接，请保留原件。
-
-### What's new in v1.4.1
+### What's new in v1.5.0
 
 **Extract the ZIP and open `LocalDoc.html` in a recent desktop version of Chrome or Edge.** All seven tools work offline from the first launch.
 
-**Image & PDF Watermark** and **Smart Redaction** now share the same four export options.
+Open **Image & PDF Compare → Try sample**. Select **Negation** to find the missing “not”, then **Percentage** to jump to the fee increase from 5% to 8% on page 2.
 
-- **PDF · All pages** saves one flattened document. This is the default, even for an image.
-- **PDF · Current page** saves only the page in the preview as a one-page PDF.
-- **PNG · All pages** downloads a ZIP with one numbered PNG per page, even for a single image.
-- **PNG · Current page** downloads a single PNG directly.
+- Filter amounts, dates and terms, percentages or negations by edit type and review status. Select a change to see the wording on both pages.
+- Mark each edit as reviewed and choose **Pending** to see what remains. Export before closing or reloading to keep a record.
+- **Visual changes** scans both files by page number. Jump to changed or unpaired pages, pause and resume, or match pages manually after insertions or deletions.
+- Under **Text changes**, export a side-by-side A4 PDF for printing or a TXT file for copying. Both include every text change, page reference, surrounding text and review status regardless of filters. Visual results are excluded.
 
-Check the page number or output count before downloading. Cancelling preserves your edits. Redaction requires at least one mask in the selected range and warns about unmasked pages when exporting the whole document.
+OCR and rule-based labels can miss changes. Check the originals, including signatures and layout. Reports contain document excerpts, so store them carefully.
 
-**Review every page before sharing.** Watermarks leave sensitive details visible. Redaction covers only the selected areas. Both tools flatten PDF pages, removing the original text layer and links. Keep the originals.
-
-[SHA-256 校验文件 / Checksum](https://github.com/liuguowei4/LocalDoc/releases/download/v1.4.1/LocalDoc-Portable.zip.sha256) · [完整变更 / Full changelog](https://github.com/liuguowei4/LocalDoc/compare/v1.4.0...v1.4.1) · [使用说明 / Documentation](https://github.com/liuguowei4/LocalDoc#english) · [反馈 / Issues](https://github.com/liuguowei4/LocalDoc/issues)
+[SHA-256 校验文件 / Checksum](https://github.com/liuguowei4/LocalDoc/releases/download/v1.5.0/LocalDoc-Portable.zip.sha256) · [完整变更 / Full changelog](https://github.com/liuguowei4/LocalDoc/compare/v1.4.1...v1.5.0) · [使用说明 / Documentation](https://github.com/liuguowei4/LocalDoc#english) · [反馈 / Issues](https://github.com/liuguowei4/LocalDoc/issues)

@@ -4,21 +4,19 @@
   <p><strong>🟢 100% Local & Offline · Zero Cloud Upload</strong><br/>100% 本地离线处理 · 文件不离开你的设备</p>
   <p>一个 HTML 文件，七个离线工具。多页合同逐字对比，水印与脱敏支持单页或整份导出，还可合并拆分 PDF、图片与 PDF 互转、批量压缩和中英文 OCR。</p>
   <p>Open-Source Privacy-First Local PDF &amp; Document Toolkit — Free Alternative to Smallpdf &amp; Adobe Acrobat</p>
-  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.4.1">v1.4.1</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
+  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.5.0">v1.5.0</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
   <h3><a href="https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip">⬇ 下载便携版 · Download LocalDoc</a></h3>
   <p>解压后双击 <code>LocalDoc.html</code>，无需安装。<br/>Extract the ZIP and open <code>LocalDoc.html</code>. No setup required.</p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/releases/latest">版本说明 / Release notes</a> · <a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
 </div>
 
-**v1.4.1 · 只想发合同的第 3 页？** 在「图片与 PDF 水印」或「智能打码脱敏」中翻到第 3 页，选择「PDF · 当前页」就能单独保存。需要整份图片时，选择「PNG · 全部页面」，一次下载按页码排列的 ZIP。
+**「不得转让」少了一个「不」，你能一眼看出来吗？** 在「图片与 PDF 对比」放入原稿和修订稿，点击一处差异，左右两边会分别跳到对应页。即使修订稿中途插了页，也能对照原文核对。
 
-**New in v1.4.1** · Save one watermarked or redacted page as a PDF or PNG. Export the full document as one PDF or a ZIP of numbered PNGs. [English guide](#english)
+**v1.5.0 · 合同智能对比**　筛选金额、日期与期限、百分比、否定词，逐条标记已复核。切到「画面差异」自动检查各页签章与版面，再回到「文字差异」导出带页码和原文的 PDF 或 TXT 报告。
 
-**「不得转让」少了一个「不」，你能一眼看出来吗？** 试试「图片与 PDF 对比」。放入两份合同，点击一处文字差异，左右两边会分别跳到对应页，方便核对金额、期限和条款。
+**New in v1.5.0** · Find a missing “not”, check a changed fee and track which edits you reviewed. Scan every page for visual differences, then export a PDF or TXT report of the text changes. [English guide](#english)
 
-**Compare multi-page contracts offline.** Select a change to see the original and revised wording side by side, even when the page numbers differ.
-
-![虚构服务合同的逐字对比，左侧显示原稿，右侧列出四处变化](./docs/demo-compare.png)
+![两页虚构合同的五处差异，原价 12,500 元与修订价 18,500 元并排高亮](./docs/demo-compare.png)
 
 <details>
 <summary>查看合并、脱敏和压缩演示 · Watch the toolkit demo</summary>
@@ -38,7 +36,7 @@
 2. 将 ZIP 解压到自己的文件夹，双击 **`LocalDoc.html`**。如果默认打开了文本编辑器，右键选择新版桌面 Chrome 或 Edge。
 3. 右上角可以切换 **English / 中文**。在首页选一个工具，点击「试用示例」。第一次打开就能离线操作，无需安装 Node.js 或 Docker。
 
-**第一次试用**　打开「图片与 PDF 对比」，点「试用示例」。虚构合同中有四处变化，涵盖改价、缩短付款期限、删除否定词和新增条款。无需准备或上传真实合同。
+**第一次试用**　打开「图片与 PDF 对比」，点「试用示例」。两页虚构合同里有五处变化。先点「否定词」找出被删掉的「不」，再点「百分比」跳到第 2 页，核对费率从 5% 调至 8% 的改动。
 
 便携版将应用、字体、PDF 引擎和中英文 OCR 数据放在同一个 HTML 文件内。无需开启本地服务或修改浏览器的安全选项。**导出后再刷新或关闭**。部分浏览器对本地文件的存储有限制，移动 HTML、换浏览器或清理数据后可能看不到旧历史和语言偏好。
 
@@ -91,7 +89,7 @@ npm start
 
 运行 `npm run release`，可在 `releases/` 生成独立便携包、校验文件、源码包及供自托管的 `-web.zip`。只有自托管 Web 包需要用 Node.js 运行 `node scripts/serve.mjs`。随包提供的 `dist/index.html` 需要通过服务访问。
 
-用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、中英文合同对比报告、画面差异、水印和脱敏的单页 PDF 与多页 PNG 压缩包、其他工具的样例导出、历史记录及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签（如 `v1.4.1`）并通过检查后发布便携 ZIP 和校验文件。
+用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、中英文合同对比报告、画面差异、水印和脱敏的单页 PDF 与多页 PNG 压缩包、其他工具的样例导出、历史记录及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签（如 `v1.5.0`）并通过检查后发布便携 ZIP 和校验文件。
 
 <a id="features"></a>
 ## 七个本地工具
@@ -104,7 +102,7 @@ npm start
 
 | 工具 | 怎么操作 | 结果 |
 | --- | --- | --- |
-| [图片与 PDF 对比](http://127.0.0.1:3000/#compare) | 选择原稿和修订稿，可混选图片、PDF。点击文字差异跳转到对应页，切到画面差异检查签章 | 逐字高亮增删改，可导出含页码、原文和上下文的 TXT 报告 |
+| [图片与 PDF 对比](http://127.0.0.1:3000/#compare) | 混选图片或 PDF，逐字高亮增删改。按重点、类型和复核状态筛选，自动检查各页画面 | A4 PDF 双栏报告或可复制的 TXT，含页码、上下文、重点标签和复核标记 |
 | [PDF 合并与拆分](http://127.0.0.1:3000/#pdf) | 拖入多份文件，在缩略图网格里拖拽排序、预览、旋转、删页或撤销，再选择合并、按范围拆分或逐页拆分 | 单份 PDF 或多份 PDF 的 ZIP，扫描件可选压缩 |
 | [图片与 PDF 互转](http://127.0.0.1:3000/#convert) | [图片转 PDF](http://127.0.0.1:3000/#toPdf) 可排序、旋转、设置纸张和边距。[PDF 转图片](http://127.0.0.1:3000/#toImages) 每次导入一份 PDF，选择页码及 72、108 或 144 dpi | 图片合成一份 PDF，每张图占一页，透明区域填白。PDF 页面导出为 JPG 或 PNG，可单张下载或打包 ZIP |
 | 图片与 PDF 压缩 | [图片压缩](http://127.0.0.1:3000/#images) 支持批量压缩、JPG / PNG / WebP 格式互转和滑动对比。[PDF 压缩](http://127.0.0.1:3000/#compress) 可为每份输出设置体积上限 | 单份 PDF 直接下载，多份输出打包为 ZIP。每张图片或每份 PDF 单独核验大小 |
@@ -133,9 +131,11 @@ npm start
 
 1. 左侧放原稿，右侧放修订稿。文字模式按全文比较，默认忽略空白和换行。需要核对空格时可取消勾选。选择一处差异，两侧会分别跳到对应页。
 2. PDF 优先使用文字层，无文字页和图片自动运行本地 OCR。图文混排、文字层不完整时，选「整份 OCR」复核。复杂表格、低清扫描或大段重写可能导致误识、错序或整段标记。
-3. 用「画面差异」逐页检查签章、手写和版面。可分别调整两侧页码，粉色只标出当前两页缩放对齐后的像素差异。扫描偏移、压缩也会影响结果。
+3. 点击「金额」「日期与期限」「百分比」或「否定词」，再选择差异类型和复核状态。例如选「金额」＋「修改」＋「待复核」，只看还没核过的改价。点击条目旁的圆圈记录进度。标签根据本地规则生成，同一处可以命中多个标签，也可能漏标。请同时检查「其他」。
+4. 切到「画面差异」，自动按相同页码逐页检查签章、手写和版面。点击结果定位变化页，也能看到仅一侧有的页码。若中途插页或删页，请手动对齐左右页码。粉色表示当前两页的像素变化，扫描偏移、缩放和压缩也可能影响结果。
+5. 回到「文字差异」导出报告。**即使开启筛选，报告也会列出全部文字差异和复核状态**，不含画面对比结果。A4 PDF 用图像排版，适合打印和并排阅读。需要复制文字时选 TXT。
 
-**未发现文字差异不能证明文件完全一致。** 请核对原件。TXT 报告只记录文字差异，可能包含合同原文，请妥善保存。
+**未发现文字差异不能证明文件完全一致。** 请核对原件。复核标记仅本次对比有效，更换文件、更改文字识别设置、刷新或关闭前请先导出。报告含原文片段，请妥善保管。
 
 ### 如何一次压缩多份 PDF？
 
@@ -225,6 +225,7 @@ Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwrig
 - [x] 简体中文与英文界面，独立 HTML 离线便携版。
 - [x] 工具首页、图片与 PDF 互转、按大小压缩、图片与 PDF 水印和独立 OCR。
 - [x] 多页合同逐字对比、图片与 PDF 混合对比、画面差异和文字报告导出。
+- [x] 合同重点筛选、逐条复核、整份画面检查和双栏 PDF 报告。
 - [x] 水印与脱敏统一支持单页和整份 PDF、单张 PNG 和按页编号的 PNG 压缩包。
 - [ ] 文档隐私检查、元数据清理与批量脱敏。
 - [ ] 增加更多 OCR 语言包，支持按需选择语言。
@@ -251,7 +252,7 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 
 ## English
 
-**Seven tools in one offline HTML file.** LocalDoc v1.4.1 compares multi-page contracts character by character. You can also merge and split PDFs, convert between PDFs and images, batch compress files to a size limit, extract text with OCR, watermark documents and redact sensitive details. The interface and local OCR support English and Simplified Chinese.
+**Seven tools in one offline HTML file.** LocalDoc v1.5.0 compares multi-page contracts character by character. You can also merge and split PDFs, convert between PDFs and images, batch compress files to a size limit, extract text with OCR, watermark documents and redact sensitive details. The interface and local OCR support English and Simplified Chinese.
 
 ### [Download the portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip)
 
@@ -259,7 +260,7 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 2. Extract the ZIP and double-click **`LocalDoc.html`**. Use a recent desktop version of Chrome or Edge. The app, PDF engine and OCR models are bundled, so the very first run can be offline.
 3. Open a tool from Home and select **Try sample**. The app follows your browser language initially. Switch between English and Chinese at the top right without losing edits.
 
-**Try Image & PDF Compare.** Choose **Try sample** to spot a price change from $12,500 to $18,500, a shorter payment deadline, a missing “not” and a new clause. Text comparison covers both documents in full. Visual comparison highlights differences between the two pages you select.
+**Try Image & PDF Compare.** Choose **Try sample** to find five changes in a two-page agreement. Select **Negation** to see the missing “not” and **Percentage** to jump to the fee increase from 5% to 8% on page 2. Then check the price, payment deadline and added clause.
 
 No installer, server, Node.js or Docker is required for this edition. Browser storage for local files can vary. Moving the file or changing browsers can affect access to saved preferences and history. Export your work before reloading or closing the page.
 
@@ -291,7 +292,7 @@ Opening `#convert` starts in **Images to PDF**. Existing bookmarks still work. U
 
 | Workflow | Try it |
 | --- | --- |
-| Image & PDF Compare | Open two PDFs or images in any combination. Select a change to jump to the corresponding pages. Review additions, deletions and edits, then export a TXT report with page references and context. |
+| Image & PDF Compare | Open two PDFs or images in any combination. Jump to a change on both sides. Filter and review edits, scan all pages for visual changes and export an A4 PDF or TXT report. |
 | PDF Merge & Split | Drag thumbnails to reorder, rotate or delete pages. Split `1-3,4+6` into two documents in a ZIP. Optional scan compression rasterizes pages and removes selectable text and links. |
 | Image & PDF Converter | **Images to PDF** lets you reorder and rotate photos, choose page size, margins and JPEG quality. Transparent areas become white. **PDF to Images** takes one PDF at a time. Choose pages and export PNG or JPG at 72, 108 or 144 dpi, individually or in a ZIP. |
 | Image & PDF Compressor | **Image compression** supports batch conversion between JPG, PNG and WebP, a comparison slider and ZIP downloads. **PDF compression** sets a size limit per output PDF. It tries to retain text first, then rasterizes if needed. If any PDF still exceeds its limit, the export stops. |
@@ -299,13 +300,20 @@ Opening `#convert` starts in **Images to PDF**. Existing bookmarks still work. U
 | Image & PDF Watermark | Repeat a purpose and optional date on a PDF or image. Adjust color, opacity, angle, size and spacing. The date is a visible label only. |
 | Smart Redaction | Detect mainland Chinese mobile numbers, 18-character IDs, email addresses, payment card numbers and monetary amounts. Review suggested boxes, draw missing ones and choose black, mosaic or Gaussian blur. |
 
-**Watermark and redaction exports in v1.4.1.** Both tools default to **PDF · All pages**. Save the current page as a PDF or PNG, or choose **PNG · All pages** for a ZIP with one numbered PNG per page, even for a single image. Cancelling an export keeps your edits.
+**Watermark and redaction exports.** Both tools default to **PDF · All pages**. Save the current page as a PDF or PNG, or choose **PNG · All pages** for a ZIP with one numbered PNG per page, even for a single image. Cancelling an export keeps your edits.
 
 **Batch PDF compression** defaults to **Separate PDFs**. Each document keeps its own edits, including page order, rotations and deletions. Check the output count before exporting. LocalDoc flags unreadable files and skips documents with no pages left. If a PDF exceeds the limit, the batch stops and shows the file name. Raise the limit or split the document and retry.
 
 Only one PDF left? It downloads directly. ZIP entries use the original names where possible, with numbers added for duplicates. Extract to a new folder to avoid overwriting originals. **PDF Merge & Split** still merges by default.
 
-**Review both originals.** Text comparison ignores whitespace by default and uses local OCR for scans. Use **OCR all pages** for mixed content. OCR and complex layouts can introduce errors. Matching text alone does not establish that the files are identical. Use **Visual changes** to check each pair of pages for signatures and handwriting. Resizing or scan alignment can affect the highlights. Text reports can contain sensitive excerpts.
+### Reviewing a contract
+
+1. **Text changes** compares the full text and ignores whitespace by default. Scans use local OCR. Try **OCR all pages** for mixed content. Check both originals for OCR or reading-order errors.
+2. Choose a category such as **Amount**, then select **Changed** and **Pending** to check outstanding price edits. Click the circle beside an edit to mark it as reviewed. A change can have several rule-based labels or none. Include **Other** in your review.
+3. **Visual changes** scans the documents by page number and lists changed or unpaired pages. Check signatures, handwriting and layout. Match pages manually after insertions or deletions. Scaling and scan alignment can affect the highlights.
+4. Return to **Text changes** for a printable side-by-side PDF with image-based pages or a TXT file for copying. Both include all text changes, excerpts and review marks regardless of filters. Visual differences are excluded. Store the reports carefully.
+
+Review marks last for the current comparison only. Export before changing files or recognition settings, reloading or closing the page. Matching extracted text alone cannot establish that two documents are identical.
 
 In **History**, search and delete local entries or disable future logging in **Settings**. Browser storage contains file names, tool names, timestamps and byte counts. It excludes the original files and OCR text.
 

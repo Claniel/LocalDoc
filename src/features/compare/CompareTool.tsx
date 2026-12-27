@@ -14,10 +14,11 @@ interface Props {
   choose:()=>void
   chooseSide:(side:Side)=>void
   setPair:(left?:File,right?:File)=>void
+  onEdited:(value:boolean)=>void
   dragging:boolean
 }
 
-function Documents({left,right}:{left:File;right:File}){
+function Documents({left,right,onEdited}:{left:File;right:File;onEdited:Props['onEdited']}){
   const [sources,setSources]=useState<Pair<Source>>()
   const [failed,setFailed]=useState<Side>()
   useEffect(()=>{
@@ -44,10 +45,10 @@ function Documents({left,right}:{left:File;right:File}){
     {sideTitle(failed)} · {t('无法打开文件。请检查是否已加密或损坏，并更换这一侧的文件。','Cannot open this file. Check for encryption or damage, then replace it.')}
   </p>
   if(!sources)return <div role="status" className="flex justify-center gap-2 py-12"><LoaderCircle className="animate-spin"/>{t('正在读取两份文件…','Opening both files…')}</div>
-  return <Review sources={sources} files={[left,right]}/>
+  return <Review sources={sources} files={[left,right]} onEdited={onEdited}/>
 }
 
-export default function CompareTool({left,right,choose,chooseSide,setPair,dragging}:Props){
+export default function CompareTool({left,right,choose,chooseSide,setPair,dragging,onEdited}:Props){
   const ready=!!(left&&right)
   return <div className="compare" data-dragging={dragging}>
     <div className="pair-files" data-ready={ready}>
@@ -80,7 +81,7 @@ export default function CompareTool({left,right,choose,chooseSide,setPair,draggi
     </div>}
     {left&&right&&<>
       <div className="pair-reset"><Button size="sm" variant="ghost" onClick={()=>setPair()}><X/>{t('清空','Clear')}</Button></div>
-      <Documents left={left} right={right}/>
+      <Documents left={left} right={right} onEdited={onEdited}/>
     </>}
   </div>
 }

@@ -1,7 +1,7 @@
 {
   "name": "localdoc",
-  "version": "1.4.1",
-  "description": "Seven offline PDF and image tools in one HTML file. Compare contracts, redact or watermark one page or all pages, and export PDF, PNG or ZIP. Merge, split, convert, batch compress and run OCR. No uploads.",
+  "version": "1.5.0",
+  "description": "Compare multi-page contracts offline, filter key changes and export PDF or TXT review reports. Redact, watermark, merge, split, convert, compress and run OCR. No uploads.",
   "license": "MIT",
   "private": true,
   "type": "module",

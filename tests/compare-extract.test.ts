@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ScanStage, Source, TextRun } from '@/features/redact/source'
-import { boxesFor, readDocument } from '@/features/compare/extract'
+import { boxesFor, caretFor, readDocument } from '@/features/compare/extract'
 
 const run = (text: string, x = 0, y = 0, extra: Partial<TextRun> = {}): TextRun =>
   ({ text, x, y, h: 10, w: text.length * 10, ...extra })
@@ -76,6 +76,11 @@ describe('contract extraction and page overlays', () => {
     expect(boxesFor(pages[1], 4, 7)).toEqual([{x: 20, y: -100, w: 6, h: 10, angle}])
     expect(boxesFor(pages[0], 1, 1)).toEqual([])
     expect(boxesFor(pages[1], 0, 6)).toEqual([])
+    expect(caretFor(pages[0], 1)).toEqual({ x: 26, y: -100, h: 10, angle })
+    expect(caretFor(pages[0], 3)?.x).toBe(50)
+    expect(caretFor(pages[0], 5)?.x).toBe(70)
+    expect(caretFor(pages[1], 5)).toBeUndefined()
+    expect(caretFor({ ...pages[0], runs: [] }, 0)).toBeUndefined()
   })
 
   it('allows full-page OCR without extracting the hidden text layer', async () => {

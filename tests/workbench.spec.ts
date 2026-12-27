@@ -168,7 +168,7 @@ test('全部工具示例在小屏中英文可用',async({page},info)=>{
   await page.goto('/')
   const errors:string[]=[]
   page.on('pageerror',error=>errors.push(error.message))
-  const ready:Record<string,string>={compress:'导出压缩 PDF',toPdf:'导出 PDF',toImages:'下载当前页',ocr:'导出 TXT',watermark:'导出水印 PDF',compare:'导出对比报告'}
+  const ready:Record<string,string>={compress:'导出压缩 PDF',toPdf:'导出 PDF',toImages:'下载当前页',ocr:'导出 TXT',watermark:'导出水印 PDF',compare:'导出 PDF 报告'}
   for(const [name,label] of Object.entries(ready)){
     await page.goto('/#'+name)
     await page.getByRole('button',{name:'试用示例'}).click()

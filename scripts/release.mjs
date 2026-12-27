@@ -36,8 +36,9 @@ const portable = {
 「PNG · 全部页面」会按页码打包成一个 ZIP。水印不遮盖隐私，未打码页面会保留原画面。
 
 核对合同，打开「图片与 PDF 对比」，选择原稿和修订稿，可混选 PDF 和图片。
-「文字差异」逐字对比整份文档，点击差异跳到对应页。「画面差异」只比较当前两页。
-图片和扫描件会在本机进行 OCR，可能漏字或误识。请复核原件，妥善保管含原文的 TXT 报告。
+「文字差异」逐字对比全文。可按金额、日期与期限、百分比、否定词筛选，点击差异跳到对应页，逐条标记已复核。
+「画面差异」按相同页码自动检查整份文件。中途有增删页时，请手动对齐两侧页码。
+OCR 和重点标签可能出错，请核对原件。复核标记仅本次有效，PDF 和 TXT 报告包含全部文字差异及原文片段，请妥善保管。
 
 批量压缩时，打开「图片与 PDF 压缩」，请分批添加图片和 PDF。多份 PDF 默认分别压缩并打包为 ZIP。
 如需单份 PDF，请选「合并压缩」。将导出的 ZIP 解压到新文件夹，避免覆盖原件。
@@ -55,10 +56,12 @@ page, navigate to it and select PDF or PNG with Current page. PNG · All pages
 downloads a ZIP of numbered images. Watermarks do not hide sensitive details.
 Pages without masks stay visible when exporting the full document.
 
-Open Image & PDF Compare and choose any two PDFs or images. Text changes compares
-the entire pair of documents. Select a change to jump to the corresponding pages.
-Visual changes compares only the two selected pages. Check OCR against the originals.
-Store TXT reports carefully because they can contain sensitive excerpts.
+Open Image & PDF Compare and choose any two PDFs or images. Under Text changes,
+filter by amount, date, term, percentage or negation. Select a change to see it on both
+pages and mark it as reviewed. Check OCR and rule-based labels against the originals.
+Visual changes scans both documents by page number. Match pages manually after insertions.
+Review marks last for this comparison only. PDF and TXT reports contain all text changes
+and excerpts, even when filtered. Store them carefully.
 
 In Image & PDF Compressor, add images and PDFs in separate batches.
 Multiple PDFs export as separate files in a ZIP. Choose Merge PDFs for a single output.
@@ -79,7 +82,8 @@ const demoFiles = readdirSync('docs').filter(name => /^demo\.(gif|png)$/.test(na
 collect(source,['src/','tests/','docs/RECORDING.md',...demoFiles,'scripts/','public/favicon.svg','src-tauri/capabilities/','src-tauri/icons/','src-tauri/src/',
   'src-tauri/Cargo.toml','src-tauri/build.rs','src-tauri/tauri.conf.json','.dockerignore','.gitignore','.gitattributes','index.html','Dockerfile','nginx.conf',
   'package.json','package-lock.json','vite.config.ts','tsconfig.json','playwright.config.ts','components.json','README.md','LICENSE',
-  'docs/demo-en.png','docs/demo-compare.png','docs/RELEASE.md','.github/workflows/release.yml'])
+  'docs/demo-en.png','docs/demo-compare.png','docs/RELEASE.md','.github/workflows/release.yml',
+  'playwright.testingbot.config.ts','.github/workflows/testingbot.yml'])
 mkdirSync('releases',{recursive:true})
 const sums=[]
 for (const [label, files] of Object.entries({portable,web,source})){

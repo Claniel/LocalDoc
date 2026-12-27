@@ -142,3 +142,14 @@ export function boxesFor(page: PageText, start: number, end: number) {
   }
   return boxes
 }
+
+// For an insertion/deletion there is no glyph on one side. Point to the
+// next character boundary instead of colouring unrelated text.
+export function caretFor(page: PageText, offset: number) {
+  if (offset < page.start || offset > page.end || !page.runs.length) return
+  const next = page.runs.find(item => item.end > offset)
+  const { run, start } = next ?? page.runs[page.runs.length - 1]
+  const at = Math.min(run.text.length, Math.max(0, offset - start))
+  const advance = run.advances?.[at] ?? run.w * at / Math.max(1, run.text.length)
+  return { x: run.x + advance, y: run.y, h: run.h, angle: run.angle ?? 0 }
+}

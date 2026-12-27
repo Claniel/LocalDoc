@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, LoaderCircle, Minus, Plus } from 'lucide-rea
 import { Button } from '@/components/ui/button'
 import type { Source } from '@/features/redact/source'
 import { t } from '@/lib/i18n'
-import { boxesFor, type DocumentText, type PageText } from './extract'
+import { boxesFor, caretFor, type DocumentText, type PageText } from './extract'
 import { sideTitle, sides, span, type Pair, type Side } from './report'
 import { compareVisual } from './visual'
 import type { Change } from './diff'
@@ -12,6 +12,7 @@ type Preview = {source:Source;index:number;image?:HTMLCanvasElement}
 function usePage(source:Source,index:number){
   const [preview,setPreview]=useState<Preview>()
   useEffect(()=>{
+    if(index<0)return
     let current=true
     void source.render(index).then(({canvas})=>{
       if(current)setPreview({source,index,image:canvas})
@@ -29,13 +30,17 @@ interface PageProps {
   selected?:Change
   overlay?:HTMLCanvasElement
   zoom:number
+  jump:number
 }
 
-function PageView({side,page,preview,changes,selected,overlay,zoom}:PageProps){
+function PageView({side,page,preview,changes,selected,overlay,zoom,jump}:PageProps){
   const holder=useRef<HTMLDivElement>(null)
   const viewport=useRef<HTMLDivElement>(null)
   const marks=useRef<HTMLCanvasElement>(null)
   const image=preview?.image
+  useLayoutEffect(()=>{
+    viewport.current?.scrollTo(0,0)
+  },[image])
   useLayoutEffect(()=>{
     if(!image)return
     image.className='compare-canvas'
@@ -56,10 +61,12 @@ function PageView({side,page,preview,changes,selected,overlay,zoom}:PageProps){
     if(!page||!changes)return
     ctx.scale(layer.width/image.width,layer.height/image.height)
     let focus:{x:number;y:number}|undefined
+    const color=side===0?'#ed395b':'#059664'
     for(const change of changes){
       const [start,end]=span(change,side)
+      if(start>page.end) break
+      if(end<page.start) continue
       const active=selected===change
-      const color=side===0?'#ed395b':'#059664'
       for(const box of boxesFor(page,start,end)){
         const {x,y,w,h,angle}=box
         ctx.save()
@@ -78,11 +85,27 @@ function PageView({side,page,preview,changes,selected,overlay,zoom}:PageProps){
         ctx.restore()
       }
     }
+    if(selected && !focus){
+      const [start]=span(selected,side)
+      const caret=caretFor(page,start)
+      if(caret){
+        const {x,y,h,angle}=caret
+        const width=Math.max(3,h*.13)
+        ctx.save()
+        ctx.rotate(angle)
+        ctx.fillStyle=color
+        ctx.fillRect(x-width/2,y,width,h)
+        ctx.fillRect(x-width*1.5,y-width,width*3,width)
+        ctx.fillRect(x-width*1.5,y+h,width*3,width)
+        ctx.restore()
+        focus={x:x*Math.cos(angle)-(y+h/2)*Math.sin(angle),y:x*Math.sin(angle)+(y+h/2)*Math.cos(angle)}
+      }
+    }
     if(focus){
       frame.scrollTop=focus.y/image.height*layer.clientHeight-frame.clientHeight/2
       frame.scrollLeft=focus.x/image.width*layer.clientWidth-frame.clientWidth/2
     }
-  },[image,overlay,page,changes,selected,side,zoom])
+  },[image,overlay,page,changes,selected,side,zoom,jump])
   if(!image)return <div className="preview-frame grid place-items-center p-4 text-center text-sm text-muted-foreground">
     {preview?t('页面预览失败，请用原文件复核。','Preview unavailable. Check the original.'):<LoaderCircle className="animate-spin"/>}
   </div>
@@ -102,8 +125,9 @@ interface PanesProps {
   pages:Pair<number>
   setPage:(side:Side,value:number)=>void
   visual:boolean
+  jump:number
 }
-export function Panes({sources,docs,changes,selected,pages,setPage,visual}:PanesProps){
+export function Panes({sources,docs,changes,selected,pages,setPage,visual,jump}:PanesProps){
   const [zoom,setZoom]=useState(100)
   const a=usePage(sources[0],pages[0])
   const b=usePage(sources[1],pages[1])
@@ -121,15 +145,18 @@ export function Panes({sources,docs,changes,selected,pages,setPage,visual}:Panes
             <b>{label}</b>
             {page&&<small>{page.method==='ocr'?'OCR':t('文字层','Text')}</small>}
             <div className="flex items-center">
-              <Button size="icon-sm" variant="ghost" aria-label={label+t('上一页',' previous page')} disabled={!index} onClick={()=>setPage(side,index-1)}><ChevronLeft/></Button>
+              <Button size="icon-sm" variant="ghost" aria-label={label+t('上一页',' previous page')} disabled={index<=0} onClick={()=>setPage(side,index-1)}><ChevronLeft/></Button>
               <select aria-label={label+t('页码',' page')} value={index} onChange={e=>setPage(side,Number(e.target.value))}>
+                {index<0&&<option value="-1" disabled>—</option>}
                 {Array.from({length:count},(_,i)=><option key={i} value={i}>{i+1} / {count}</option>)}
               </select>
               <Button size="icon-sm" variant="ghost" aria-label={label+t('下一页',' next page')} disabled={index===count-1} onClick={()=>setPage(side,index+1)}><ChevronRight/></Button>
             </div>
           </div>
-          <PageView {...{side,page,zoom}} preview={side?b:a} overlay={difference?.overlay}
-            changes={visual?undefined:changes} selected={visual?undefined:selected}/>
+          {index<0 ? <div className="preview-frame grid place-items-center p-4 text-center text-sm text-muted-foreground">
+            {t('此侧无对应页','No matching page on this side')}
+          </div> : <PageView {...{side,page,zoom,jump}} preview={side?b:a} overlay={difference?.overlay}
+            changes={visual?undefined:changes} selected={visual?undefined:selected}/>}
         </section>
       })}
     </div>
@@ -141,8 +168,8 @@ export function Panes({sources,docs,changes,selected,pages,setPage,visual}:Panes
       </div>
       {visual ? difference && <span role="status"><b className="text-pink-700 dark:text-pink-300">{t('当前两页像素变化 ','Changed pixels on these pages ')+percent}</b>
         {difference.resized&&t(' · 页宽高比不同',' · Different aspect ratios')}</span> :
-        <span>{t('红色为原文，绿色为修订内容。可分别翻页。','Red shows original text, green shows revisions. Pages turn independently.')}</span>}
+        <span>{t('红色为原文，绿色为修订内容。竖线标出增删位置。','Red for original, green for revised. A caret marks insertions and deletions.')}</span>}
     </div>
-    {visual && <p className="px-1 text-xs leading-5 text-muted-foreground">{t('粉色标出当前两页的画面差异。请分别选取对应页。页面按宽高缩放对齐，扫描偏移和压缩也可能产生高亮。','Pink marks visual differences on the selected pages. Match the pages on each side. Resizing, scan shifts and compression may also cause highlights.')}</p>}
+    {visual && <p className="px-1 text-xs leading-5 text-muted-foreground">{t('粉色标出当前两页的画面差异。插页后可分别选择对应页。扫描偏移、缩放或压缩也可能产生高亮。','Pink shows differences on the selected pages. Match pages manually after insertions. Resizing, scan shifts or compression can also cause highlights.')}</p>}
   </div>
 }

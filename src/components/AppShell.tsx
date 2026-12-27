@@ -109,6 +109,7 @@ export function AppShell({children, tab, go, saved, count, dark, theme, setTheme
         </>:modal==='help'?<>
           <DialogTitle className="text-lg font-semibold">{t('使用帮助','Help')}</DialogTitle>
           <div className="space-y-4 leading-6 text-muted-foreground">
+            <p><b className="block text-foreground">{t('合同对比','Contract comparison')}</b>{t('点击重点标签筛选，逐项标记已复核。PDF 和 TXT 报告包含全部文字差异。画面对比按页码配对，插页后可手动对齐。','Filter by highlight and mark changes as reviewed. PDF and TXT reports include all text changes. Visual comparison pairs pages by number. Realign them manually after insertions.')}</p>
             <p><b className="block text-foreground">{t('添加文件','Add files')}</b>{t('将文件拖到工作台，或按 Ctrl / ⌘ + O 选择。切换工具会保留当前工作，刷新或关闭页面会丢弃未导出的编辑。','Drop files into the workspace or press Ctrl / ⌘ + O. You can switch tools without losing edits. Reloading or closing the page discards unsaved work.')}</p>
             <p><b className="block text-foreground">{t('合并与拆分','Merge and split')}</b>{t('拖动页面调整顺序，按当前序号选择页码。扫描件可尝试压缩，含文字的 PDF 建议保留原始画质。','Drag pages into order. Use their new page numbers for ranges. Try compression on scans, or leave it off to preserve searchable text.')}</p>
             <p><b className="block text-foreground">{t('智能打码','Redaction')}</b>{t('自动检测可能遗漏内容，请逐页复核。敏感资料建议使用纯黑遮罩，原文件不会被覆盖。','Automatic detection may miss details. Review every page and use solid black for sensitive content. Your original stays unchanged.')}</p>

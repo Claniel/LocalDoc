@@ -27,6 +27,8 @@ function perTool<T>(create:()=>T) {
   return Object.fromEntries(toolKeys.map(key=>[key,create()])) as Record<Tool,T>
 }
 type Route = Tool | 'home' | 'history'
+type Replacement = { tool: Exclude<Tool,'compare'>; incoming: File[] }
+  | { tool:'compare'; left?:File; right?:File }
 const tabFromHash = (): Route => {
   const key = location.hash.slice(1)
   if(key==='convert') return 'toPdf'
@@ -68,7 +70,8 @@ export default function App() {
   const currentRoute = useRef(tab)
   const [files, setFiles] = useState(()=>perTool<File[]>(()=>[]))
   const [picker,showPicker] = useState<File[]>()
-  const [replacement,confirmReplace] = useState<{tool:Tool;incoming:File[]}>()
+  const [replacement,confirmReplace] = useState<Replacement>()
+  const discardReview = replacement?.tool === 'compare'
   const edited = useRef(perTool(()=>false))
   const [recency,touch] = useState<Tool[]>(()=>tab==='home'||tab==='history'?[]:[tab])
   const [dragging,drag] = useState(false)
@@ -168,14 +171,13 @@ export default function App() {
         return false
       }
       const [first,second]=files.compare
-      if(accepted.length===2) setPair(accepted[0],accepted[1])
+      if(accepted.length===2) return setPair(accepted[0],accepted[1])
       else if(slot===undefined && second){
         toast.info(t('请把新文件拖到要替换的那一侧，或选两份重新对比。','Drop the file on a side to replace it, or choose a new pair.'))
         go('compare')
         return false
-      } else if(slot===1 || (slot===undefined && first && !rightOnly)) setPair(rightOnly?undefined:first,accepted[0])
-      else setPair(accepted[0],rightOnly?first:second)
-      return true
+      } else if(slot===1 || (slot===undefined && first && !rightOnly)) return setPair(rightOnly?undefined:first,accepted[0])
+      return setPair(accepted[0],rightOnly?first:second)
     }
     if (key!=='home' && !toolbox[key].input.multiple && accepted.length>1) {
       toast.error(key==='toImages' ? t('PDF 转图片每次只能添加一个 PDF。','Choose one PDF at a time to convert to images.')
@@ -195,6 +197,15 @@ export default function App() {
     return true
   }
   function setPair(left?:File,right?:File) {
+    if (edited.current.compare) {
+      confirmReplace({tool:'compare',left,right})
+      return false
+    }
+    loadPair(left,right)
+    return true
+  }
+  function loadPair(left?:File,right?:File) {
+    edited.current.compare=false
     visit('compare')
     revision.current.compare++
     setRightOnly(!left && !!right)
@@ -255,9 +266,10 @@ export default function App() {
         }}/>}
       {isHistory ? <History {...{go,entries,available}}/> : !isHome && tab!=='compare' && !busy && <DropZone tool={tab} go={openSection} {...{choose,dragging}}/>}
       {(tab==='compare'||files.compare.length>0)&&<div hidden={tab!=='compare'}>
-        <ToolBoundary key={revision.current.compare} reset={()=>setPair()}>
+        <ToolBoundary key={revision.current.compare} reset={()=>loadPair()}>
           <Suspense fallback={<LoaderCircle className="mx-auto my-20 animate-spin"/>}>
             <CompareTool left={rightOnly?undefined:files.compare[0]} right={files.compare[rightOnly?0:1]}
+              onEdited={value=>{edited.current.compare=value}}
               {...{choose,chooseSide,setPair,dragging}}/>
           </Suspense>
         </ToolBoundary>
@@ -268,18 +280,23 @@ export default function App() {
       }}/>}
       <Dialog open={!!replacement} onOpenChange={open=>{if(!open)confirmReplace(undefined)}}>
         <DialogContent>
-          <DialogTitle className="pr-6 text-lg font-semibold">{t('替换已编辑的文件？','Replace the edited file?')}</DialogTitle>
+          <DialogTitle className="pr-6 text-lg font-semibold">{discardReview
+            ? t('清除本次复核标记？','Discard review marks?')
+            : t('替换已编辑的文件？','Replace the edited file?')}</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            {t('更换文件会丢弃当前工作台中的修改。请先导出需要保留的内容。','Replacing the file discards your edits in this tool. Export anything you want to keep first.')}
+            {discardReview
+              ? t('更换、交换或清空文件会结束本次对比。如需保留复核标记，请先导出报告。','Replacing, swapping or clearing files ends this comparison. Export a report first to keep your review marks.')
+              : t('更换文件会丢弃当前工作台中的修改。请先导出需要保留的内容。','Replacing the file discards your edits in this tool. Export anything you want to keep first.')}
           </DialogDescription>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={()=>confirmReplace(undefined)}>{t('取消','Cancel')}</Button>
             <Button onClick={()=>{
               if(!replacement)return
-              loadFiles(replacement.tool,replacement.incoming)
+              if(replacement.tool==='compare') loadPair(replacement.left,replacement.right)
+              else loadFiles(replacement.tool,replacement.incoming)
               go(replacement.tool)
               confirmReplace(undefined)
-            }}>{t('确认替换','Replace file')}</Button>
+            }}>{discardReview ? t('清除标记并继续','Discard and continue') : t('确认替换','Replace file')}</Button>
           </div>
         </DialogContent>
       </Dialog>
