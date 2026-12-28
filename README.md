@@ -1,6 +1,7 @@
 <div align="center">
   <img src="./public/favicon.svg" width="68" alt="LocalDoc" />
   <h1>LocalDoc</h1>
+  <p><a href="https://testingbot.com/open-source?utm_source=oss-project&amp;utm_medium=badge"><img src="https://testingbot.com/badges/tested-with-testingbot.svg" alt="Tested with TestingBot" /></a></p>
   <p><strong>🟢 100% Local & Offline · Zero Cloud Upload</strong><br/>100% 本地离线处理 · 文件不离开你的设备</p>
   <p>一个 HTML 文件，七个离线工具。多页合同逐字对比，水印与脱敏支持单页或整份导出，还可合并拆分 PDF、图片与 PDF 互转、批量压缩和中英文 OCR。</p>
   <p>Open-Source Privacy-First Local PDF &amp; Document Toolkit — Free Alternative to Smallpdf &amp; Adobe Acrobat</p>
