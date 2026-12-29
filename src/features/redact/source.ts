@@ -1,4 +1,5 @@
 import type { PDFPageProxy } from 'pdfjs-dist'
+import type { MetadataResult } from '@/features/privacy/metadata'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { t } from '@/lib/i18n'
 import { scanRuns, type Run } from './detection'
@@ -17,6 +18,7 @@ export type Source = {
   render: (index: number) => Promise<Page>
   inspect: (index: number) => Promise<{ runs: TextRun[]; needsOcr: boolean }>
   readText?: (index: number) => Promise<string>
+  pdfPrivacy?: (signal: AbortSignal) => Promise<MetadataResult>
 }
 
 declare global {
@@ -80,6 +82,10 @@ async function openPdf(file: File, signal: AbortSignal): Promise<Source> {
   ])
   return {
     count: doc.numPages,
+    async pdfPrivacy(signal) {
+      const { inspectPdfMetadata } = await import('@/features/privacy/metadata')
+      return inspectPdfMetadata(doc, signal)
+    },
     async readText(index) {
       const page = await doc.getPage(index + 1)
       try {

@@ -27,17 +27,18 @@ async function drop(page: Page, kind: 'image' | 'pdf' | 'mixed' | 'twoPdfs') {
   }, { kind, pdf })
 }
 
-test('首页混选一份 PDF 和一张图片时只推荐对比，两份 PDF 也允许合并或压缩', async ({ page }) => {
+test('首页混选时推荐对比和批量检查，两份 PDF 也允许合并或压缩', async ({ page }) => {
   await page.goto('/')
   await drop(page, 'mixed')
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('group').getByRole('button')).toHaveCount(1)
+  await expect(dialog.getByRole('group').getByRole('button')).toHaveCount(2)
+  await expect(dialog.getByText(/隐私检查与批量脱敏/)).toBeVisible()
   await expect(dialog.getByText('图片与 PDF 对比',{exact:true})).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await drop(page, 'twoPdfs')
   const options = dialog.getByRole('group').getByRole('button')
-  await expect(options).toHaveCount(3)
+  await expect(options).toHaveCount(4)
   await expect(options.filter({hasText: 'PDF 合并与拆分'})).toHaveCount(1)
   await options.filter({hasText: '图片与 PDF 压缩'}).click()
   await expect(page.getByRole('button', {name:'PDF 压缩',exact:true})).toHaveAttribute('aria-pressed','true')

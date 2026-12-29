@@ -1,0 +1,77 @@
+main:has(> div:not([hidden]) .privacy-workspace) {max-width:1660px;padding-inline:clamp(28px,3vw,56px);padding-top:24px}
+main:has(> div:not([hidden]) .privacy-workspace) .page-title {margin-bottom:16px}
+.privacy-workspace {display:grid;gap:15px;min-width:0;font-variant-numeric:tabular-nums}
+.privacy-workspace h2 {font-size:14px;font-weight:620}
+.privacy-workspace input[type=checkbox] {flex:none;width:14px;height:14px;accent-color:var(--primary)}
+.privacy-card,.privacy-stat {background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);min-width:0}
+.privacy-summary {display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.privacy-stat {display:flex;gap:13px;align-items:center;padding:13px 17px;--tint:var(--primary)}
+.privacy-stat:nth-child(2) {--tint:light-dark(#bb6104,#ffc575)}
+.privacy-stat:nth-child(3) {--tint:light-dark(#7146d1,#bfacff)}
+.privacy-stat:nth-child(4) {--tint:light-dark(#058667,#60deb8)}
+.privacy-stat>span {flex:none;display:grid;place-items:center;width:37px;height:37px;border-radius:11px;background:color-mix(in srgb,var(--tint) 10%,transparent);color:var(--tint)}
+.privacy-stat small {display:block;font-size:12px;color:var(--muted-foreground)}
+.privacy-stat strong {display:block;font-size:21px;letter-spacing:-.03em;line-height:1.33}
+.privacy-grid {min-width:0;display:grid;align-items:start;gap:14px;grid-template-columns:clamp(226px,18vw,280px) minmax(0,1fr) clamp(265px,20vw,300px)}
+.privacy-list {max-height:clamp(245px,48vh,580px);overflow:auto;padding:8px}
+.privacy-row {display:flex;align-items:center;gap:2px;border-radius:10px;border:1px solid transparent;background:var(--card);margin-bottom:3px}
+.privacy-row[data-current=true] {border-color:var(--zone-border);background:var(--zone)}
+.privacy-row[data-current=false]:hover {background:var(--muted)}
+.privacy-file-icon {border-radius:8px;width:30px;height:34px;display:grid;place-items:center;color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,transparent)}
+.privacy-row[data-state=failed] .privacy-file-icon {color:var(--destructive);background:color-mix(in srgb,var(--destructive) 9%,transparent)}
+.file-select {display:grid;grid-template-columns:30px minmax(0,1fr);gap:9px;align-items:start;text-align:left;flex:1;min-width:0;padding:12px 0 12px 9px}
+.file-select b {font-size:13px;font-weight:570}
+.file-select small {display:block;margin-top:3px;font-size:11px;color:var(--muted-foreground)}
+.remove-private {display:grid;place-items:center;width:25px;height:30px;border-radius:6px;margin-right:3px;color:var(--muted-foreground)}
+.remove-private:enabled:hover {background:var(--card);color:var(--destructive)}
+.privacy-controls {display:flex;flex-direction:column;gap:13px;padding:16px}
+.privacy-modes,.privacy-styles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.privacy-modes {background:var(--muted);padding:3px;border-radius:10px}
+.privacy-modes button,.privacy-styles button {padding:8px 1px;border-radius:8px;border:1px solid transparent;font-size:12px;color:var(--muted-foreground)}
+.privacy-modes [aria-pressed=true] {color:var(--primary);background:var(--card);box-shadow:0 1px 4px #16356816;font-weight:600}
+.privacy-modes button:enabled:hover,.privacy-styles button:enabled:hover {color:var(--primary)}
+.privacy-styles {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.privacy-styles button {border-color:var(--border);font-size:11px}
+.privacy-styles [aria-pressed=true] {color:var(--primary);border-color:var(--primary);background:var(--accent)}
+.privacy-styles span {display:block;width:39px;height:13px;margin:0 auto 5px;border-radius:3px;background:#0a0a0a}
+.privacy-styles [data-style=mosaic] span {background:repeating-conic-gradient(#acb1b9 0 25%,#4c5363 0 50%) 50% / 9px 9px}
+.privacy-styles [data-style=blur] span {background:linear-gradient(100deg,#c1c8d5,#666d82,#b5bdcc,#49546b,#adb5c5);filter:blur(2px)}
+.privacy-categories {display:grid;gap:1px}
+.privacy-categories label {display:flex;align-items:center;gap:9px;padding:5px 1px;cursor:pointer;font-size:13px}
+.privacy-categories label:last-child {cursor:default}
+.privacy-categories label span {margin-left:auto;color:var(--muted-foreground);font-size:12px}
+.metadata-tag {background:light-dark(#f0eeff,#30294b);color:light-dark(#7141bc,#c5adff);border-radius:5px;padding:3px 6px;font-size:11px}
+.metadata-tag[data-flag=gps],.metadata-tag[data-flag=attachments] {color:light-dark(#a24512,#ffb88c);background:light-dark(#fff0dd,#442d1e)}
+.privacy-preview .redaction-canvas-frame {height:clamp(315px,42vh,580px);padding:13px}
+@media(max-width:1220px) {
+  .privacy-grid {grid-template-columns:minmax(0,1fr) 275px}
+  .privacy-queue {grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+  .privacy-queue>header,.privacy-queue>[role=status] {border:0}
+  .privacy-queue>.privacy-list,.privacy-queue>div:last-child {grid-column:1/-1}
+  .privacy-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:190px;gap:5px;padding:2px 9px 8px}
+  .privacy-queue>div:last-child {display:flex;flex-wrap:wrap;gap:4px 16px}
+  .privacy-queue>div:last-child>* {margin:0}
+  .privacy-stat {padding:11px;gap:8px}
+}
+@media(max-width:950px) {
+  .privacy-stat>span {display:none}
+  .privacy-list {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px) {
+  main:has(> div:not([hidden]) .privacy-workspace) {padding-inline:var(--gutter)}
+  .privacy-grid,.privacy-queue {grid-template-columns:minmax(0,1fr)}
+  .privacy-stat>span {display:grid;width:29px;height:29px}
+  .privacy-stat {padding:8px 10px}
+  .privacy-summary {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .privacy-stat strong {font-size:18px}
+  .privacy-stat small {font-size:11px}
+  .privacy-preview .redaction-canvas-frame {height:44vh;padding:9px}
+  .privacy-queue>[role=status] {padding-top:0}
+  .privacy-queue>header {padding-block:7px}
+}
+@media(max-width:525px) {
+  .privacy-list {grid-template-columns:minmax(0,1fr);max-height:162px}
+  .file-select {padding-block:7px}
+  .privacy-workspace,.privacy-grid {gap:10px}
+  .privacy-preview .privacy-card h2 {font-size:12px}
+}

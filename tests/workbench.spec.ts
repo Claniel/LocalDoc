@@ -43,7 +43,7 @@ test('首页筛选兼容工具，搜索支持中英文快捷键和键盘选择',
     for (const name of ['a.png','b.png'])dataTransfer.items.add(new File([bytes],name,{type:'image/png'}))
     el.dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer}))
   })
-  await expect(modal.getByRole('group').getByRole('button')).toHaveCount(3)
+  await expect(modal.getByRole('group').getByRole('button')).toHaveCount(4)
   await modal.getByText('图片与 PDF 互转',{exact:true}).click()
   await expect(page.locator('h1')).toHaveText('图片与 PDF 互转')
   await expect(page.getByRole('button',{name:'图片转 PDF',exact:true})).toHaveAttribute('aria-pressed','true')

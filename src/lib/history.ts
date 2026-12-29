@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useEffect, useState } from 'react'
 import { t } from './i18n'
 
-export const toolKeys = ['pdf', 'compress', 'toImages', 'toPdf', 'images', 'ocr', 'redact', 'watermark', 'compare'] as const
+export const toolKeys = ['pdf', 'compress', 'toImages', 'toPdf', 'images', 'ocr', 'redact', 'privacy', 'watermark', 'compare'] as const
 export type Tool = typeof toolKeys[number]
 export type Task = { tool: Tool; names: string[]; inputBytes: number; outputBytes: number }
 export type Entry = Task & { id: number; created: number }
@@ -20,6 +20,7 @@ export const titles = {
   get watermark() { return t('图片与 PDF 水印', 'Image & PDF Watermark') },
   get compare() { return t('图片与 PDF 对比', 'Image & PDF Compare') },
   get redact() { return t('智能打码脱敏', 'Smart Redaction') },
+  get privacy() { return t('隐私检查与批量脱敏', 'Privacy & batch redaction') },
   get images() { return t('图片压缩与转换', 'Image Compressor') },
   get history() { return t('历史记录', 'History') },
 }

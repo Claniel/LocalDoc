@@ -100,6 +100,26 @@ try {
     assert.ok(stripe.every((v,j)=>v===(j%4===3?255:0)), 'Missing redaction on page '+(i+1))
   }
   console.log('Redacted current-page PDF and numbered PNG archive with page-specific masks passed')
+  await button('Privacy & batch redaction').click()
+  contract.setAuthor('OfflineUser')
+  await page.locator('input[type=file]').setInputFiles([
+    {name:'sensitive-file.pdf',mimeType:'application/pdf',buffer:Buffer.from(await contract.save())},
+    {name:'screenshot.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')},
+  ])
+  await expect(page.locator('.privacy-row[data-state=done]')).toHaveCount(2,{timeout:60000})
+  await expect(page.locator('.metadata-tag[data-flag=author]')).toHaveText('Author')
+  const audit=(await download('Check report · TXT')).toString('utf8')
+  assert.match(audit,/Mobile number/)
+  assert.match(audit,/Author/)
+  assert.doesNotMatch(audit,/OfflineUser|13800138000|sensitive-file|screenshot.png/)
+  await button('Export ZIP').click()
+  const cleanFiles=unzipSync(await download('Confirm export'))
+  assert.deepEqual(Object.keys(cleanFiles),['LocalDoc-001.pdf','LocalDoc-002.png'])
+  const cleanPdf=await PDFDocument.load(cleanFiles['LocalDoc-001.pdf'],{updateMetadata:false})
+  assert.equal(cleanPdf.context.trailerInfo.Info,undefined)
+  assert.equal(cleanPdf.getPageCount(),2)
+  assert.equal(pngjs.PNG.sync.read(Buffer.from(cleanFiles['LocalDoc-002.png'])).width,1100)
+  console.log('Offline privacy check, anonymous report and mixed batch redaction passed')
   await nav('Image & PDF Compressor')
   await selected('Image compression')
   await button('PDF compression').click()

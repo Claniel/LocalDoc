@@ -32,7 +32,11 @@ const portable = {
 2. 推荐用近期版本的桌面 Chrome 或 Edge 打开。选择任一工具，点「试用示例」即可体验。
 3. 右上角可切换中英文。关闭或刷新前请先导出，分享脱敏文件前请逐页复核。
 
-水印和脱敏默认将全部页面导出为一份 PDF。只需要一页时，翻到该页，选择「PDF · 当前页」或「PNG · 当前页」。
+在「智能打码脱敏」切到「隐私检查与批量脱敏」，混合添加 PDF 和图片，逐页复核敏感信息与元数据。
+没有遮罩的文件默认跳过。多份副本打包为 ZIP，报告与历史只用编号。「仅清理元数据」会保留可见内容。
+批量导出会把 PDF 逐页转为图像，无法保留可复制文字、链接、交互表单或数字签名。请保存好原件。
+
+水印和单份脱敏默认将全部页面导出为一份 PDF。只需要一页时，翻到该页，选择「PDF · 当前页」或「PNG · 当前页」。
 「PNG · 全部页面」会按页码打包成一个 ZIP。水印不遮盖隐私，未打码页面会保留原画面。
 
 核对合同，打开「图片与 PDF 对比」，选择原稿和修订稿，可混选 PDF 和图片。
@@ -51,7 +55,12 @@ OCR 和重点标签可能出错，请核对原件。复核标记仅本次有效�
 3. Switch languages at the top right. Export before closing or refreshing.
    Check every page of redacted documents before sharing.
 
-Watermark and Redaction default to one PDF containing all pages. For a single
+In Smart Redaction, choose Privacy & batch redaction. Add PDFs and images together.
+Review each page. Files without masks are skipped by default. Multiple copies download
+as a ZIP. Reports and history use file numbers. Metadata only leaves visible content exposed.
+PDF copies are flattened and lose selectable text, links, interactive forms and digital signatures.
+
+Watermark and single-file redaction default to one PDF containing all pages. For a single
 page, navigate to it and select PDF or PNG with Current page. PNG · All pages
 downloads a ZIP of numbered images. Watermarks do not hide sensitive details.
 Pages without masks stay visible when exporting the full document.
@@ -82,7 +91,7 @@ const demoFiles = readdirSync('docs').filter(name => /^demo\.(gif|png)$/.test(na
 collect(source,['src/','tests/','docs/RECORDING.md',...demoFiles,'scripts/','public/favicon.svg','src-tauri/capabilities/','src-tauri/icons/','src-tauri/src/',
   'src-tauri/Cargo.toml','src-tauri/build.rs','src-tauri/tauri.conf.json','.dockerignore','.gitignore','.gitattributes','index.html','Dockerfile','nginx.conf',
   'package.json','package-lock.json','vite.config.ts','tsconfig.json','playwright.config.ts','components.json','README.md','LICENSE',
-  'docs/demo-en.png','docs/demo-compare.png','docs/RELEASE.md','.github/workflows/release.yml',
+  'docs/demo-en.png','docs/demo-compare.png','docs/demo-privacy.png','docs/RELEASE.md','.github/workflows/release.yml',
   'playwright.testingbot.config.ts','.github/workflows/testingbot.yml'])
 mkdirSync('releases',{recursive:true})
 const sums=[]

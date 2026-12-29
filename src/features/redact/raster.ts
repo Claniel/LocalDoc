@@ -34,9 +34,10 @@ type ExportJob = {
   overlay: Overlay
   progress: (completed: number) => void
   signal: AbortSignal
+  omitMetadata?: boolean
 }
 
-export async function exportRaster({ source, pageIndex, format, stem, overlay, progress, signal }: ExportJob) {
+export async function exportRaster({ source, pageIndex, format, stem, overlay, progress, signal, omitMetadata }: ExportJob) {
   const { all, extension } = outputs[format]
   const total = all ? source.count : 1
   const suffix = !all && source.count > 1 ? '-p' + (pageIndex + 1) : ''
@@ -68,9 +69,12 @@ export async function exportRaster({ source, pageIndex, format, stem, overlay, p
   }
   // Build a completely new PDF, never copying input pages, text, annotations or metadata.
   const { PDFDocument } = await import('pdf-lib')
-  const pdf = await PDFDocument.create()
-  pdf.setCreator('LocalDoc')
-  pdf.setProducer('LocalDoc')
+  // Privacy copies also omit the automatic software and timestamp fields.
+  const pdf = await PDFDocument.create({ updateMetadata: !omitMetadata })
+  if (!omitMetadata) {
+    pdf.setCreator('LocalDoc')
+    pdf.setProducer('LocalDoc')
+  }
   for (let offset = 0; offset < total; offset++) {
     const { blob, width, height } = await render(all ? offset : pageIndex, 'image/jpeg')
     const raster = await pdf.embedJpg(await blob.arrayBuffer())

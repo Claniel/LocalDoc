@@ -58,10 +58,26 @@ async function sampleScan() {
   return new File([blob],t('会议记录样例.png','Sample notes.png'),{type:'image/png'})
 }
 
-export async function makeExample(tool:Tool) {
+export async function makeExample(tool:Tool):Promise<File[]> {
   if(tool==='images'||tool==='toPdf') return Promise.all([0,1,2].map(picture))
   if(tool==='ocr') return [await sampleScan()]
   const {PDFDocument, StandardFonts, rgb} = await import('pdf-lib')
+  if(tool==='privacy'){
+    const [agreement] = await makeExample('redact')
+    const invoice = await PDFDocument.create()
+    invoice.setAuthor('LocalDoc Demo')
+    invoice.setTitle('Fictional invoice')
+    invoice.setKeywords(['sample', 'billing'])
+    const bold = await invoice.embedFont(StandardFonts.HelveticaBold)
+    for (const [i, body] of ['Amount due   $ 2,400.00','Contact   billing@example.com'].entries()) {
+      const page = invoice.addPage([560,360])
+      page.drawText('LOCALDOC    /    DEMO     0'+(i+1),{x:36,y:306,size:13,font:bold,color:rgb(.16,.34,.94)})
+      page.drawText(i?'Billing contact':'Invoice',{x:36,y:222,size:32,font:bold})
+      page.drawText(body,{x:36,y:140,size:22})
+      page.drawText('Fictional details for a privacy check.',{x:36,y:44,size:14})
+    }
+    return [agreement,new File([Uint8Array.from(await invoice.save())],t('付款通知.pdf','Invoice.pdf'),{type:'application/pdf'}),await sampleScan()]
+  }
   if(tool==='compare'){
     const zh=getLocale()==='zh'
     const {chineseText}=await import('./exampleText')

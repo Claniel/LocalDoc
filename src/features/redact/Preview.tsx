@@ -100,6 +100,7 @@ function Editor({ original, masks, style, draw, locked, add, remove }: EditorPro
 }
 
 type Props = Omit<EditorProps, 'draw'> & {
+  readOnly?: boolean
   ref: Ref<HTMLDivElement>
   onReady: (index?: number) => void
   source: Source
@@ -109,12 +110,13 @@ type Props = Omit<EditorProps, 'draw'> & {
   canUndo: boolean
 }
 
-export function Preview({ ref, onReady, source, index, navigate, undo, canUndo, ...editor }: Props) {
+export function Preview({ ref, onReady, source, index, navigate, undo, canUndo, readOnly, ...editor }: Props) {
   const { t } = useI18n()
   const [preview, setPreview] = useState<{index: number; canvas: HTMLCanvasElement}>()
   const [failed, setFailed] = useState(false)
   const [zoom, setZoom] = useState(100)
-  const [draw, setDraw] = useState(true)
+  const [drawing, setDraw] = useState(true)
+  const draw = drawing && !readOnly
   const viewport = useRef<HTMLDivElement>(null)
   const pan = useRef<Position | null>(null)
 
@@ -134,7 +136,9 @@ export function Preview({ ref, onReady, source, index, navigate, undo, canUndo, 
   return (
     <div ref={ref} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-1 border-b border-border p-2.5">
-        <div className="flex items-center gap-1">
+        {readOnly ? <span className="px-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+          {t('原画面 · 不遮盖','Unmasked preview')}
+        </span> : <div className="flex items-center gap-1">
           <Button size="sm" variant={draw ? 'secondary' : 'ghost'} className={draw ? 'bg-accent text-primary' : ''} onClick={() => setDraw(true)} aria-pressed={draw}>
             <Scan /> {t('手动框选', 'Draw mask')}
           </Button>
@@ -144,14 +148,14 @@ export function Preview({ ref, onReady, source, index, navigate, undo, canUndo, 
           <Button size="icon-sm" variant="ghost" title={t('撤销上一次编辑', 'Undo last edit')} aria-label={t('撤销上一次编辑', 'Undo last edit')} onClick={undo} disabled={!canUndo || editor.locked}>
             <Undo2/>
           </Button>
-        </div>
+        </div>}
         <div className="flex items-center">
           <Button size="icon-sm" variant="ghost" aria-label={t('缩小预览', 'Zoom out')} onClick={() => setZoom(zoom - 25)} disabled={zoom <= 50}><Minus/></Button>
           <Button size="xs" variant="ghost" className="w-14 tabular-nums" title={t('适应宽度', 'Fit to width')} onClick={() => setZoom(100)}>{zoom}%</Button>
           <Button size="icon-sm" variant="ghost" aria-label={t('放大预览', 'Zoom in')} onClick={() => setZoom(zoom + 25)} disabled={zoom >= 300}><Plus/></Button>
         </div>
       </div>
-      <div ref={viewport} className={'h-[52vh] min-h-72 flex-auto overflow-auto bg-muted/75 p-3 sm:p-5 ' + (draw ? '' : 'cursor-grab active:cursor-grabbing')}
+      <div ref={viewport} className={'redaction-canvas-frame h-[52vh] min-h-72 flex-auto overflow-auto bg-muted/75 p-3 sm:p-5 ' + (draw ? '' : 'cursor-grab active:cursor-grabbing')}
         onPointerDown={(event) => {
           if (draw || event.pointerType !== 'mouse' || event.button !== 0) return
           const el = event.currentTarget
@@ -173,7 +177,7 @@ export function Preview({ ref, onReady, source, index, navigate, undo, canUndo, 
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
-        <span>{draw ? t('拖动补框，点击遮罩移除', 'Drag to add a mask. Click a mask to remove it.')
+        <span>{readOnly ? t('当前仅清理元数据','Metadata only') : draw ? t('拖动补框，点击遮罩移除', 'Drag to add a mask. Click a mask to remove it.')
           : t('可滑动预览，切换至框选模式编辑', 'Drag to pan. Choose Draw mask to edit.')}</span>
         <div className="flex shrink-0 items-center gap-1 tabular-nums">
           <Button size="icon-sm" variant="ghost" disabled={!index || editor.locked} aria-label={t('上一页', 'Previous page')} onClick={() => navigate(index - 1)}><ChevronLeft/></Button>

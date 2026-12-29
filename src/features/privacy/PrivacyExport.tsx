@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState } from 'react'
+import { AlertTriangle, Download, FileArchive, FileText, LoaderCircle, ShieldCheck, X } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { isPdf } from '@/features/redact/source'
+import { categoryLabels, type Category } from '@/features/redact/detection'
+import type { Style } from '@/features/redact/masks'
+import { downloadBlob } from '@/lib/files'
+import { recordTask } from '@/lib/history'
+import { useI18n } from '@/lib/i18n'
+import { exportPrivateCopies, privateStem, PrivacyExportError } from './export'
+import { privacyReport, type Row } from './review'
+
+type Props = {
+  rows: Row[]
+  cleanOnly: boolean
+  style: Style
+  locked: boolean
+  onBusy: (value:boolean)=>void
+  focus: (id:number)=>void
+}
+
+export function PrivacyExport({rows,cleanOnly,style,locked,onBusy,focus}: Props) {
+  const { t } = useI18n()
+  const [anonymous,setAnonymous] = useState(true)
+  const [confirm,setConfirm] = useState(false)
+  const [acknowledged,setAcknowledged] = useState(false)
+  const [progress,setProgress] = useState<{file:number;pages:number}>()
+  const controller = useRef<AbortController | null>(null)
+  const selected = rows.filter(r=>r.included)
+  const total = selected.length
+  const unreviewed = selected.filter(r=>!r.review.reviewed).length
+  const unmarked = selected.reduce((n,r)=>n+r.unmarked,0)
+  const totalPages = selected.reduce((n,r)=>n+r.item.count,0)
+  const skipped = rows.length-total
+  const failed = rows.filter(r=>r.item.state==='failed').length
+  const incomplete = selected.filter(r=>r.item.metadata?.incomplete).length
+  const pdfs = selected.filter(r=>isPdf(r.item.file)).length
+  const labels=categoryLabels(t)
+  const omissions=(Object.keys(labels) as Category[]).flatMap(kind=>{
+    const n=selected.reduce((sum,r)=>sum+r.omitted[kind],0)
+    return n ? [labels[kind]+' × '+n] : []
+  })
+  const format = total>1 ? 'ZIP' : pdfs ? 'PDF' : 'PNG'
+  const disabled = locked || !total
+  useEffect(()=>()=>controller.current?.abort(),[])
+
+  async function save(){
+    if (disabled || controller.current || (cleanOnly&&!acknowledged)) return
+    const job = new AbortController()
+    const {signal} = job
+    controller.current=job
+    onBusy(true)
+    setProgress({file:0,pages:0})
+    setConfirm(false)
+    try {
+      const {blob,filename} = await exportPrivateCopies(
+        selected.map(({item,pages})=>({id:item.id,file:item.file,count:item.count,pages})),
+        {style,anonymous,signal,progress:(file,pages)=>{if(!signal.aborted)setProgress({file,pages})}})
+      signal.throwIfAborted()
+      downloadBlob(blob,filename)
+      // History never needs real names, even if the user wants them in the archive.
+      void recordTask({tool:'privacy',inputBytes:selected.reduce((n,r)=>n+r.item.file.size,0),outputBytes:blob.size,
+        names:selected.map(r=>privateStem(r.item.id)+(isPdf(r.item.file)?'.pdf':'.png'))})
+      toast.success(t('已生成 '+total+' 份副本',total===1?'Created 1 copy':'Created '+total+' copies'))
+    } catch (error) {
+      if (signal.aborted) return
+      const item = error instanceof PrivacyExportError && selected[error.index]?.item
+      if (item) focus(item.id)
+      toast.error((item ? item.file.name+' · ' : '')+t('导出失败，未下载任何文件。请重试或减少文件数。','Export failed. Nothing downloaded. Retry or use fewer files.'))
+    } finally {
+      controller.current=null
+      setProgress(undefined)
+      onBusy(false)
+    }
+  }
+  function report(){
+    const blob = new Blob(['\uFEFF',privacyReport(rows)],{type:'text/plain;charset=utf-8'})
+    downloadBlob(blob,'LocalDoc-privacy-report.txt')
+  }
+
+  return <div className="space-y-3 border-t pt-3 text-xs">
+    <label className="flex cursor-pointer items-center gap-2">
+      <input type="checkbox" checked={anonymous} disabled={!!progress} onChange={e=>setAnonymous(e.target.checked)}/>
+      {t('匿名文件名','Anonymous filenames')}<span className="ml-auto text-muted-foreground">{anonymous && total>0 ? privateStem(selected[0].item.id) : ''}</span>
+    </label>
+    <div className="flex flex-wrap justify-between gap-1 text-muted-foreground">
+      <span>{t('将导出 '+total+' 份 · '+totalPages+' 页',total+' to export · '+totalPages+(totalPages===1?' page':' pages'))}</span>
+      {!!skipped && <span>{t('跳过 '+skipped+' 份',skipped+' skipped')}</span>}
+    </div>
+    {progress ? <div className="flex items-center justify-between gap-2" role="status">
+      <LoaderCircle className="size-4 animate-spin text-primary"/>
+      <span>{t('生成副本 ','Exporting ')}{progress.file+1} / {total} · {progress.pages} / {selected[progress.file]?.item.count} {t('页','pages')}</span>
+      <Button size="icon-sm" variant="outline" aria-label={t('取消导出','Cancel export')} onClick={()=>controller.current?.abort()}><X/></Button>
+    </div> :
+      <Button className="privacy-export w-full" disabled={disabled} onClick={()=>{setAcknowledged(false);setConfirm(true)}}>
+        {total>1?<FileArchive/>:<Download/>}{!total ? t('导出副本','Export copies') : t('导出 '+format,'Export '+format)}
+      </Button>}
+    <Button className="w-full" size="sm" variant="outline" disabled={locked || !rows.length} onClick={report}>
+      <FileText/>{t('下载检查报告 · TXT','Check report · TXT')}
+    </Button>
+    <p className="flex items-start gap-1.5 leading-5 text-muted-foreground">
+      <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600"/>
+      {t('检查报告与历史仅用编号，不写入原文件名、原文或字段值。','Reports and history use numbers only. No original names, text or field values.')}
+    </p>
+    <Dialog open={confirm} onOpenChange={setConfirm}>
+      <DialogContent>
+        <DialogTitle className="pr-7 text-lg font-semibold">{cleanOnly?t('仅清理元数据？','Clean metadata only?'):t('确认脱敏范围','Review redaction scope')}</DialogTitle>
+        <DialogDescription className="leading-6 text-muted-foreground">
+          {t('生成 '+total+' 份副本，共 '+totalPages+' 页。','Create '+total+(total===1?' copy':' copies')+' covering '+totalPages+(totalPages===1?' page. ':' pages. '))}
+          {pdfs>0 && t('PDF 将逐页转为图像，失去可复制文字、链接、交互表单和数字签名。','PDFs are flattened, losing selectable text, links, interactive forms and digital signatures. ')}
+          {pdfs<total && t('图片将转为 PNG。','Images become PNG files. ')}
+          {t('原件保持不变。','Originals stay unchanged.')}
+        </DialogDescription>
+        <div className="space-y-1.5 rounded-xl bg-muted p-3 text-sm">
+          <p>{t('包含 ','Included ')}{pdfs} PDF · {total-pdfs} PNG {total>1?'→ ZIP':''}</p>
+          <p>{t('未标记复核 '+unreviewed+' 份 · 跳过 '+skipped+' 份（含失败 '+failed+' 份）',
+            unreviewed+' unreviewed · '+skipped+' skipped ('+failed+' failed)')}</p>
+          {!!incomplete && <p>{t(incomplete+' 份文件的元数据检查不完整。','Incomplete metadata checks on '+incomplete+(incomplete===1?' file.':' files.'))}</p>}
+          {!anonymous && <p>{t('导出文件名保留原名，可能含有隐私信息。','Original file names may reveal private details.')}</p>}
+        </div>
+        <div className="flex gap-2 rounded-xl bg-amber-500/10 p-3 leading-6 text-amber-800 dark:text-amber-300">
+          <AlertTriangle className="mt-1 size-4 shrink-0"/>
+          <div>{cleanOnly ? t('不会应用任何遮罩。页面中的文字、照片和可见批注仍可见。','No masks will be applied. Text, photos and visible annotations remain visible.') :
+            <>{!!unmarked && <strong className="block">{t(unmarked+' 页没有遮罩，将保留原画面。',unmarked+(unmarked===1?' page has':' pages have')+' no masks and will remain visible.')}</strong>}
+              {!!omissions.length && <strong className="block">{t('未应用自动遮罩 · ','Automatic masks omitted · ')}{omissions.join(' / ')}</strong>}
+              {t('只遮盖预览中的选区。未选中的内容仍可见，自动识别可能漏检，请逐页复核。','Only masks shown in the preview will be applied. Check each page for missed or excluded details.')}</>}
+          </div>
+        </div>
+        {cleanOnly && <label className="flex cursor-pointer items-center gap-2">
+          <input type="checkbox" className="accent-primary" checked={acknowledged} onChange={e=>setAcknowledged(e.target.checked)}/>
+          {t('我知道页面内容不会打码','I understand that page content will not be masked')}
+        </label>}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={()=>setConfirm(false)}>{t('返回复核','Back to review')}</Button>
+          <Button disabled={disabled || (cleanOnly&&!acknowledged)} onClick={()=>void save()}>{t('确认导出','Confirm export')}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  </div>
+}

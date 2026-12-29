@@ -21,6 +21,7 @@ const tools = {
   watermark: lazy(()=>import('@/features/watermark/WatermarkTool')),
   ocr: lazy(()=>import('@/features/ocr/OcrTool')),
   redact: lazy(()=>import('@/features/redact/RedactTool')),
+  privacy: lazy(()=>import('@/features/privacy/PrivacyTool')),
   images: lazy(()=>import('@/features/images/ImageTool')),
 }
 function perTool<T>(create:()=>T) {
@@ -87,7 +88,7 @@ export default function App() {
   const isHistory = tab==='history'
   const isHome = tab==='home'
   const section = isHistory||isHome ? tab : sectionFor(tab)
-  const grouped = section==='convert'||section==='compress'
+  const grouped = section==='convert'||section==='compress'||section==='redact'
   const active = recency.filter(key=>files[key].length>0)
   const recentModes = useMemo(()=>Array.from(new Set([...recency,...entries.map(entry=>entry.tool)])),[recency,entries])
   const visit = (key:Tool)=>touch(previous=>[key,...previous.filter(item=>item!==key)])
@@ -154,7 +155,7 @@ export default function App() {
     if(tab==='compare') return add(tab,incoming,slot)
     if(!grouped) return add(tab,incoming)
     const supported = incoming.filter(file=>accepts('home',file))
-    const mode = modeForFiles(section,supported)
+    const mode = tab==='privacy' ? 'privacy' : modeForFiles(section,supported)
     if(!mode) return toast.error(t('请分开添加 PDF 和图片。','Add PDFs and images separately.'))
     if(add(mode,incoming))go(mode)
   }
@@ -163,6 +164,10 @@ export default function App() {
     const accepted = incoming.filter(file=>accepts(key,file))
     if (!accepted.length) {
       toast.error(t('文件为空或格式不支持，请重新选择','Choose a nonempty file in a supported format.'))
+      return false
+    }
+    if(key==='privacy' && edited.current.privacy){
+      toast.info(t('请等待当前批次导出完成或取消导出。','Finish or cancel the current export before adding files.'))
       return false
     }
     if(key==='compare'){
@@ -256,6 +261,10 @@ export default function App() {
           </Button>}
       </div>}
       {grouped&&!isHome&&!isHistory&&<ModeSwitch mode={tab} active={active} go={go}/>}
+      {tab==='privacy'&&!busy&&files.redact.length>0&&<div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Button size="sm" variant="outline" onClick={()=>add('privacy',files.redact)}>{t('检查单份脱敏中的原件','Check original from Single file')}</Button>
+        {t('独立检查原件，不带入或更改单份编辑。','Checks the original separately. Single-file edits stay in place.')}
+      </div>}
       {!isHistory && <input type="file" className="hidden" ref={input} aria-label={t('添加本地文件','Add local files')} multiple={grouped||isHome||toolbox[tab].input.multiple} accept={grouped||isHome?allTypes:toolbox[tab].input.accept}
         onChange={e=>{
           const selected=Array.from(e.target.files??[])
@@ -308,12 +317,13 @@ export default function App() {
           <ToolBoundary reset={reset}>
             <Suspense fallback={<p className="flex items-center justify-center gap-2 py-28 text-muted-foreground"><LoaderCircle className="animate-spin"/>{t('正在打开工具…','Opening tool…')}</p>}>
               <View files={files[key]} onAdd={choose} onReset={reset} initialTarget={key==='compress'}
+                onRemove={(index:number)=>setFiles(current=>({...current,[key]:current[key].filter((_,i)=>i!==index)}))}
                 onEdited={(value:boolean)=>{edited.current[key]=value}}/>
             </Suspense>
           </ToolBoundary>
         </div>
       })}
-      {dragging&&busy&&tab!=='compare'&&<div className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary bg-card/90 p-4 text-center text-xl font-semibold text-primary"><FilePlus2/>{grouped?t('松开后按文件类型切换模式','Drop to select a mode by file type'):!toolbox[tab].input.multiple?t('松开以更换文件','Drop to replace file'):t('松开以添加文件','Drop to add files')}</div>}
+      {dragging&&busy&&tab!=='compare'&&<div className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary bg-card/90 p-4 text-center text-xl font-semibold text-primary"><FilePlus2/>{tab==='redact'?t('单份替换，多份进入批量检查','Replace one file or check several in a batch'):grouped&&tab!=='privacy'?t('松开后按文件类型切换模式','Drop to select a mode by file type'):!toolbox[tab].input.multiple?t('松开以更换文件','Drop to replace file'):t('松开以添加文件','Drop to add files')}</div>}
     </AppShell>
     <Toaster key={locale} position="bottom-center" theme={dark?'dark':'light'} richColors closeButton containerAriaLabel={t('通知','Notifications')} toastOptions={{closeButtonAriaLabel:t('关闭通知','Dismiss notification')}}/>
   </div>
