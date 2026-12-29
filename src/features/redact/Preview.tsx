@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type Ref } from 'react'
-import { ChevronLeft, ChevronRight, Hand, LoaderCircle, Minus, Plus, Scan, Undo2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Hand, LoaderCircle, Maximize, Minus, Plus, Scan, Undo2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
 import { categoryLabels, type Mask, type Rect } from './detection'
@@ -108,17 +108,33 @@ type Props = Omit<EditorProps, 'draw'> & {
   navigate: (index: number) => void
   undo: () => void
   canUndo: boolean
+  zoom: number | 'page'
+  setZoom: (value:number|'page')=>void
+  drawing: boolean
+  setDraw: (value:boolean)=>void
 }
 
-export function Preview({ ref, onReady, source, index, navigate, undo, canUndo, readOnly, ...editor }: Props) {
+export function Preview({ ref, onReady, source, index, navigate, undo, canUndo, readOnly,
+  zoom, setZoom, drawing, setDraw, ...editor }: Props) {
   const { t } = useI18n()
   const [preview, setPreview] = useState<{index: number; canvas: HTMLCanvasElement}>()
   const [failed, setFailed] = useState(false)
-  const [zoom, setZoom] = useState(100)
-  const [drawing, setDraw] = useState(true)
+  const [pageScale,fit] = useState(100)
+  const scale = zoom==='page'?pageScale:zoom
   const draw = drawing && !readOnly
   const viewport = useRef<HTMLDivElement>(null)
   const pan = useRef<Position | null>(null)
+  // A second file changes the space available to the canvas without a window resize.
+  useLayoutEffect(()=>{
+    if (zoom!=='page' || !viewport.current || preview?.index!==index) return
+    const {width,height} = preview.canvas
+    const observer = new ResizeObserver(([entry])=>{
+      const box = entry.contentRect
+      if (box.width && box.height>1) fit(Math.min(100,100*(box.height-1)*width/(box.width*height)))
+    })
+    observer.observe(viewport.current)
+    return ()=>observer.disconnect()
+  },[zoom,preview,index])
 
   useEffect(() => {
     let active = true
@@ -149,10 +165,12 @@ export function Preview({ ref, onReady, source, index, navigate, undo, canUndo, 
             <Undo2/>
           </Button>
         </div>}
-        <div className="flex items-center">
-          <Button size="icon-sm" variant="ghost" aria-label={t('缩小预览', 'Zoom out')} onClick={() => setZoom(zoom - 25)} disabled={zoom <= 50}><Minus/></Button>
-          <Button size="xs" variant="ghost" className="w-14 tabular-nums" title={t('适应宽度', 'Fit to width')} onClick={() => setZoom(100)}>{zoom}%</Button>
-          <Button size="icon-sm" variant="ghost" aria-label={t('放大预览', 'Zoom in')} onClick={() => setZoom(zoom + 25)} disabled={zoom >= 300}><Plus/></Button>
+        <div className="ml-auto flex items-center">
+          <Button size="icon-sm" variant={zoom==='page'?'secondary':'ghost'} aria-label={t('适应整页','Fit page')}
+            aria-pressed={zoom==='page'} title={t('适应整页','Fit page')} onClick={()=>setZoom(zoom==='page'?100:'page')}><Maximize/></Button>
+          <Button size="icon-sm" variant="ghost" aria-label={t('缩小预览', 'Zoom out')} onClick={() => setZoom(Math.max(25,Math.ceil(scale/25-1)*25))} disabled={scale <= 25}><Minus/></Button>
+          <Button size="xs" variant="ghost" className="w-12 tabular-nums" title={t('适应宽度', 'Fit to width')} onClick={() => setZoom(100)}>{Math.round(scale)}%</Button>
+          <Button size="icon-sm" variant="ghost" aria-label={t('放大预览', 'Zoom in')} onClick={() => setZoom(Math.floor(scale/25+1)*25)} disabled={scale >= 300}><Plus/></Button>
         </div>
       </div>
       <div ref={viewport} className={'redaction-canvas-frame h-[52vh] min-h-72 flex-auto overflow-auto bg-muted/75 p-3 sm:p-5 ' + (draw ? '' : 'cursor-grab active:cursor-grabbing')}
@@ -169,7 +187,7 @@ export function Preview({ ref, onReady, source, index, navigate, undo, canUndo, 
         }}
         onLostPointerCapture={() => { pan.current = null }}
       >
-        <div className="mx-auto flex min-h-full items-center justify-center" style={{ width: zoom + '%' }}>
+        <div className="mx-auto flex min-h-full items-center justify-center" style={{ width: scale + '%' }}>
           {failed ? <p role="alert" className="text-sm text-destructive">{t('页面渲染失败，请检查文件', 'Could not display this page. Check the file and try again.')}</p>
             : preview?.index === index
               ? <Editor key={index} {...editor} locked={editor.locked || !draw} draw={draw} original={preview.canvas}/>

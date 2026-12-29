@@ -1,10 +1,10 @@
-import { ArrowLeftRight, FileStack, FileDown, FileImage, Files, Images, Minimize2, ScanText, ScanLine, ShieldCheck, Stamp, GitCompareArrows, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, FileStack, FileDown, FileImage, Files, Images, Minimize2, ScanText, ScanLine, Stamp, GitCompareArrows, type LucideIcon } from 'lucide-react'
 import { titles, type Tool } from '@/lib/history'
 import { t } from '@/lib/i18n'
 
 export const toolIcons = {
   pdf: FileStack, compress: FileDown, toImages: FileImage, toPdf: Files,
-  images: Images, ocr: ScanText, redact: ScanLine, privacy: ShieldCheck, watermark: Stamp, compare: GitCompareArrows,
+  images: Images, ocr: ScanText, redact: ScanLine, watermark: Stamp, compare: GitCompareArrows,
 } satisfies Record<Tool, LucideIcon>
 
 // Tool keys stay stable for bookmarks, open editors and IndexedDB records.
@@ -13,18 +13,16 @@ export const sections = ['pdf','convert','compress','compare','ocr','redact','wa
 export type Section = typeof sections[number]
 export const sectionModes = {
   pdf:['pdf'], convert:['toPdf','toImages'], compress:['images','compress'],
-  ocr:['ocr'], redact:['redact','privacy'], watermark:['watermark'], compare:['compare'],
+  ocr:['ocr'], redact:['redact'], watermark:['watermark'], compare:['compare'],
 } as const satisfies Record<Section, readonly Tool[]>
 
 export function sectionFor(tool: Tool): Section {
   if (tool==='toImages'||tool==='toPdf') return 'convert'
   if (tool==='images') return 'compress'
-  if (tool==='privacy') return 'redact'
   return tool
 }
 
 export function modeTitle(tool: Tool) {
-  if (tool==='redact') return t('单份脱敏','Single file')
   if (tool==='images') return t('图片压缩','Image compression')
   if (tool==='compress') return t('PDF 压缩','PDF compression')
   return titles[tool]
@@ -37,7 +35,6 @@ export function sectionTitle(key: Section|'home'|'history') {
 }
 
 export function sectionShort(key: Section) {
-  if (key==='redact') return t('隐私检查、元数据清理与批量脱敏','Check privacy, strip metadata and redact in batches')
   if (key==='convert') return t('多图合成 PDF，或将 PDF 逐页转为图片','Combine images into a PDF or save pages as images')
   if (key==='compress') return t('按目标大小压缩，支持批量图片和 PDF','Compress photos or PDFs to a size limit')
   return toolbox[key].short
@@ -113,18 +110,13 @@ export const toolbox = {
   ocr: tool(oneDoc,['识别中英文，复制或导出 TXT','Copy text or export a TXT file'],
     ['从图片和 PDF 提取中英文，校对后复制或导出为纯文本。','Extract English and Chinese text from images or PDFs. Review, copy or download it as plain text.'],
     'OCR 扫描件 识别 复制 文字 TXT 图片转文字 PDF转文字 extract text scan english chinese'),
-  redact: tool({...oneDoc,
-    get hint(){return t('单份文件直接编辑，多份自动切换至隐私检查与批量脱敏','Edit one file or add several for a batch privacy check.')}
-  }, ['识别并遮盖敏感信息','Find and mask sensitive details'],
-    ['本地识别手机号、身份证号、邮箱、银行卡号与金额，也可以手动框选。', 'Find mainland Chinese mobile numbers and IDs, emails, card numbers and amounts locally. Draw boxes to cover anything else.'],
-    '打码 脱敏 马赛克 手机号 身份证 模糊 涂黑 redact mask blur'),
-  privacy: tool({...oneDoc, multiple:true,
-    get heading(){return t('拖入要检查的 PDF 或图片','Drop documents to check')},
-    get hint(){return t('支持混合添加 PDF、JPG、PNG 与 WebP，文件只在本机检查。','Mix PDFs, JPGs, PNGs and WebPs. Everything stays on this device.')},
+  redact: tool({...oneDoc, multiple:true,
+    get heading(){return t('拖入 PDF 或图片开始检查','Drop PDFs or images to check')},
+    get hint(){return t('支持 PDF、JPG、PNG 和 WebP。可一次添加多份，也可随时追加。','Mix PDFs, JPGs, PNGs and WebPs. Start with one or add several at once.')},
     get choose(){return t('选择待检查文件','Choose files to check')},
-  }, ['检查敏感信息和元数据','Check sensitive data and metadata'],
-    ['检查可见内容和隐藏信息，逐份复核后批量导出。','Check visible details and hidden metadata. Review files before exporting.'],
-    '隐私检查 批量脱敏 批量打码 清理元数据 照片定位 拍摄信息 作者 privacy check batch redaction metadata exif gps'),
+  }, ['隐私检查、元数据清理与批量脱敏','Check metadata and redact one or more files'],
+    ['检查敏感信息和元数据，逐页打码。添加多份文件即可批量复核、打包导出。','Check sensitive details and metadata. Add more files to review and export them together.'],
+    '单份脱敏 打码 马赛克 手机号 身份证 模糊 涂黑 隐私检查与批量脱敏 批量打码 清理元数据 照片定位 拍摄信息 作者 redact mask blur privacy check batch redaction metadata exif gps'),
   watermark: tool(oneDoc,['标注用途和有效日期','Add a purpose and expiry date'],
     ['在图片或 PDF 上平铺用途水印。水印不会隐藏隐私信息，分享前请检查内容。','Repeat a watermark across images or PDF pages. A watermark leaves personal details visible. Check before sharing.'],
     '图片与PDF水印 图片水印 PDF水印 证件水印 身份证 用途 复印件 版权 日期 image & pdf watermark stamp id copy date'),
@@ -136,7 +128,6 @@ export function accepts(tool: Tool|'home', file: Pick<File,'name'|'type'|'size'>
 }
 
 export function modeForFiles(section: Section, files: File[]): Tool | undefined {
-  if(section==='redact' && files.length>1) return files.every(file=>accepts('privacy',file)) ? 'privacy' : undefined
   return sectionModes[section].find(key=>files.every(file=>accepts(key,file)))
 }
 

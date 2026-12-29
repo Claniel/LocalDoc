@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle, CheckCheck, ChevronRight, CircleCheck, Clock3, EyeOff, FileImage, FileText,
-  Fingerprint, FolderPlus, Layers, LoaderCircle, Pause, Play, ScanLine, ShieldCheck, Trash2, X,
+  Fingerprint, FolderPlus, Layers, LoaderCircle, Pause, Play, RefreshCw, ShieldCheck, Trash2, X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -19,6 +19,7 @@ import './privacy.css'
 type Props = {
   files: File[]
   onAdd: ()=>void
+  onReplace: ()=>void
   onReset: ()=>void
   onEdited: (busy:boolean)=>void
   onRemove: (index:number)=>void
@@ -42,7 +43,7 @@ function Stat({icon:Icon,label,value}: {icon:typeof Layers;label:string;value:st
   </div>
 }
 
-export default function PrivacyTool({files,onAdd,onReset,onEdited,onRemove}:Props){
+export default function PrivacyTool({files,onAdd,onReplace,onReset,onEdited,onRemove}:Props){
   const { t } = useI18n()
   const queue = usePrivacyQueue(files)
   const {items,paused,progress} = queue
@@ -52,10 +53,12 @@ export default function PrivacyTool({files,onAdd,onReset,onEdited,onRemove}:Prop
   const [style,setStyle] = useState<Style>('black')
   const [cleanOnly,setCleanOnly] = useState(false)
   const [busy,setBusy] = useState(false)
+  const [previewPage,setPreviewPage] = useState<number>()
   const [prompt,ask] = useState<'clear'|'remove'|'rescan'>()
   const rows = useMemo(()=>reviewFiles(items,reviews,{excluded,cleanOnly}),[items,reviews,excluded,cleanOnly])
   const row = rows.find(r=>r.item.id===current) ?? rows[0]
   const list = useRef<HTMLDivElement>(null)
+  const preview = useRef<HTMLDivElement>(null)
   useEffect(()=>{
     const container = list.current
     const active = container?.querySelector('.privacy-row[data-current=true]')
@@ -79,6 +82,9 @@ export default function PrivacyTool({files,onAdd,onReset,onEdited,onRemove}:Prop
   const activeStage = progress?.stage
   if(!row) return null
   const { item, review } = row
+  const single = rows.length===1
+  const page = review.page??0
+  const ready = item.state==='done' && previewPage===page
   const i = rows.indexOf(row)
   const next = [...rows.slice(i+1),...rows.slice(0,i)].find(r=>r.included && !r.review.reviewed)
 
@@ -87,6 +93,10 @@ export default function PrivacyTool({files,onAdd,onReset,onEdited,onRemove}:Prop
   }
   function resetMarks(){
     setReviews(prev=>Object.fromEntries(Object.entries(prev).map(([id,value])=>[id,{...value,reviewed:false}])))
+  }
+  function toggleCategory(kind:Category,enabled:boolean){
+    setExcluded(prev=>enabled?prev.filter(k=>k!==kind):[...prev,kind])
+    resetMarks()
   }
   function remove(index:number){
     const id = rows[index].item.id
@@ -111,15 +121,43 @@ export default function PrivacyTool({files,onAdd,onReset,onEdited,onRemove}:Prop
     setCleanOnly(value)
     resetMarks()
   }
-  return <section className="privacy-workspace">
-    <div className="privacy-summary">
+  function navigate(target:number) {
+    change({page:target})
+    preview.current?.scrollIntoView({block:'nearest'})
+  }
+  const progressBar = scanning && <div className="space-y-1 px-3 py-2 text-xs text-primary" role="status">
+    <div className="flex flex-wrap items-center justify-between gap-1">
+      <span>{paused?t('检查已暂停','Paused') : activeStage?.kind==='ocr' ? t('OCR · 第 '+activeStage.page+' 页','OCR · Page '+activeStage.page)
+        : activeStage?.kind==='load'?t('加载 OCR','Loading OCR'):t('本地检查中','Checking locally')}</span>
+      <div className="flex gap-1">
+        {single && item.state==='scanning' && item.count>0 &&
+          <Button size="xs" variant="ghost" onClick={()=>queue.stopScan(item.id)}>{t('停止并手动复核','Stop and review manually')}</Button>}
+        <Button size="xs" variant="outline" onClick={paused?queue.resume:queue.pause}>
+          {paused?<Play/>:<Pause/>}{paused?t('继续检查','Resume'):t('暂停检查','Pause')}
+        </Button>
+      </div>
+    </div>
+    <progress className="h-1 w-full accent-primary" value={checked+(progress?.value??0)/100} max={files.length}/>
+  </div>
+  const toolbar = single && <div className="privacy-single-actions">
+    <Button size="sm" variant="outline" className="text-primary" disabled={busy} onClick={onAdd}>
+      <FolderPlus/>{t('追加','Add more')}
+    </Button>
+    <Button size="sm" variant="ghost" disabled={busy} onClick={onReplace}>
+      <RefreshCw/>{t('更换文件','Replace file')}
+    </Button>
+    <Button size="icon-sm" variant="ghost" disabled={busy} aria-label={t('关闭文件','Close file')} title={t('关闭文件','Close file')}
+      onClick={()=>review.edits||review.reviewed?ask('remove'):onReset()}><X/></Button>
+  </div>
+  return <section className="privacy-workspace" data-layout={single?'single':'batch'}>
+    {!single && <div className="privacy-summary">
       <Stat icon={Layers} label={t('检查进度','Files checked')} value={checked+' / '+files.length}/>
       <Stat icon={Fingerprint} label={t('敏感信息 · 处','Detected items')} value={detected}/>
       <Stat icon={FileText} label={t('含元数据或附加项 · 份','Metadata or extras')} value={hidden}/>
       <Stat icon={CheckCheck} label={t('已复核 · 份','Files reviewed')} value={reviewed+' / '+done.length}/>
-    </div>
+    </div>}
     <div className="privacy-grid">
-      <aside className="privacy-card privacy-queue">
+      {!single && <aside className="privacy-card privacy-queue">
         <header className="flex flex-wrap items-center justify-between gap-1 border-b px-3.5 py-3">
           <h2>{t('文件列表','Files')} <span className="text-muted-foreground">{rows.length}</span></h2>
           <div className="flex">
@@ -127,16 +165,7 @@ export default function PrivacyTool({files,onAdd,onReset,onEdited,onRemove}:Prop
             <Button size="icon-sm" variant="ghost" disabled={busy} aria-label={t('清空列表','Clear list')} title={t('清空列表','Clear list')} onClick={()=>ask('clear')}><Trash2/></Button>
           </div>
         </header>
-        {scanning && <div className="space-y-1 border-b px-3 py-2 text-xs text-primary" role="status">
-          <div className="flex items-center justify-between gap-1">
-            <span>{paused?t('检查已暂停','Paused') : activeStage?.kind==='ocr' ? t('OCR · 第 '+activeStage.page+' 页','OCR · Page '+activeStage.page)
-              : activeStage?.kind==='load'?t('加载 OCR','Loading OCR'):t('本地检查中','Checking locally')}</span>
-            <Button size="xs" variant="outline" onClick={paused?queue.resume:queue.pause}>
-              {paused?<Play/>:<Pause/>}{paused?t('继续检查','Resume'):t('暂停检查','Pause')}
-            </Button>
-          </div>
-          <progress className="h-1 w-full accent-primary" value={checked+(progress?.value??0)/100} max={files.length}/>
-        </div>}
+        {progressBar}
         <div className="privacy-list" ref={list}>
           {rows.map((entry,index)=>{
             const {item:fileRow,review:state} = entry
@@ -150,7 +179,7 @@ export default function PrivacyTool({files,onAdd,onReset,onEdited,onRemove}:Prop
                   <small>{String(fileRow.id).padStart(3,'0')} · {fileRow.count?t(fileRow.count+' 页',fileRow.count===1?'1 page':fileRow.count+' pages'):formatBytes(fileRow.file.size)} · {status(entry,cleanOnly)}</small>
                   {fileRow.state==='done' && <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
                     {!!fileRow.metadata?.flags.length&&<span>{t('附加项 ','Metadata ')}{fileRow.metadata.flags.length}</span>}
-                    {fileRow.metadata?.incomplete&&<span className="text-amber-700 dark:text-amber-400">{t('检查不完整','Partial check')}</span>}
+                    {(fileRow.partial||fileRow.metadata?.incomplete)&&<span className="text-amber-700 dark:text-amber-400">{t('检查不完整','Partial check')}</span>}
                     {state.reviewed&&<span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400"><CircleCheck size={12}/>{t('已复核','Reviewed')}</span>}
                     {!state.reviewed&&!fileRow.metadata?.flags.length&&!fileRow.metadata?.incomplete&&<span>{t('待复核','Pending review')}</span>}
                   </span>}
@@ -172,31 +201,37 @@ export default function PrivacyTool({files,onAdd,onReset,onEdited,onRemove}:Prop
           {!cleanOnly&&<p className="text-muted-foreground">{t('没有遮罩的文件会跳过。可手动补框，或选择仅清理元数据。','Files without masks are skipped. Draw a mask or choose metadata only.')}</p>}
           {!!failed&&<p className="text-destructive">{t(failed+' 份检查失败，不会导出。',failed+' failed and will be skipped.')}</p>}
         </div>
-      </aside>
-      <PrivacyPreview key={item.id+'-'+item.state} {...{row,change,cleanOnly,style,busy,rescan}} hasNext={!!next} next={()=>next&&select(next.item.id)}/>
+      </aside>}
+      <PrivacyPreview key={item.id+'-'+item.state} {...{row,change,cleanOnly,style,busy,rescan,toolbar,ready,preview}}
+        onReady={setPreviewPage} progress={single&&progressBar} stopScan={()=>queue.stopScan(item.id)}
+        enableManual={()=>{if(excluded.includes('manual'))toggleCategory('manual',true)}}
+        hasNext={!!next} next={()=>next&&select(next.item.id)}/>
       <aside className="privacy-card privacy-controls">
-        <h2 className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary"/>{t('批量处理','Batch settings')}</h2>
+        <h2 className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary"/>{single?t('处理方式','Processing'):t('批量处理','Batch settings')}</h2>
+        {single && review.skip && <div className="rounded-lg bg-muted p-2.5 text-xs">
+          <p>{t('这份文件已从导出中排除。','This file is excluded from export.')}</p>
+          <Button variant="link" size="xs" className="p-0" disabled={busy} onClick={()=>change({skip:false})}>
+            {t('重新加入导出','Include this file')}
+          </Button>
+        </div>}
         <div className="privacy-modes">
           <button disabled={busy} aria-pressed={!cleanOnly} onClick={()=>setMode(false)}>{t('脱敏并清理','Redact & clean')}</button>
           <button disabled={busy} aria-pressed={cleanOnly} onClick={()=>setMode(true)}>{t('仅清理元数据','Metadata only')}</button>
         </div>
         {cleanOnly ? <div className="rounded-lg bg-amber-500/10 p-3 text-xs leading-5 text-amber-800 dark:text-amber-300">
-          <EyeOff className="mb-2 size-5"/>{t('本批次将保留所有可见内容，不应用遮罩。切回脱敏模式即可恢复编辑。','No masks will be applied. All visible content remains. Switch back to restore your edits.')}
+          <EyeOff className="mb-2 size-5"/>{t('仅清理元数据，所有页面内容仍然可见。切回脱敏模式即可恢复遮罩。','No masks will be applied. All visible content remains. Switch back to restore your edits.')}
         </div> : <>
           <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
-            <strong className="font-semibold">{t('整批遮罩','Masks in batch')}</strong>
-            <span className="rounded-full bg-accent px-2 py-1 text-primary">{t('共 '+marked+' 处',marked===1?'1 mask':marked+' masks')}</span>
+            <strong className="font-semibold">{single?t('敏感信息','Sensitive data'):t('整批遮罩','Masks in batch')}</strong>
+            <span className="rounded-full bg-accent px-2 py-1 text-primary">{single?t('已标记 '+row.masks+' 处',row.masks+' marked'):t('共 '+marked+' 处',marked===1?'1 mask':marked+' masks')}</span>
           </div>
           <fieldset disabled={busy} className="privacy-categories">
-            <legend className="sr-only">{t('选择批量打码类别','Batch redaction categories')}</legend>
+            <legend className="sr-only">{t('选择需要保留的遮罩','Choose which masks to keep')}</legend>
             {(Object.keys(labels) as Category[]).map(kind=>{
-              const count = batch.reduce((n,r)=>n+r.counts[kind],0)
+              const count = single?row.counts[kind]:batch.reduce((n,r)=>n+r.counts[kind],0)
               return <label key={kind}>
-                {kind==='manual'?<ScanLine size={14} className="text-muted-foreground"/>:
-                  <input type="checkbox" aria-label={labels[kind]} checked={!excluded.includes(kind)} onChange={e=>{
-                    setExcluded(e.target.checked?excluded.filter(k=>k!==kind):[...excluded,kind])
-                    resetMarks()
-                  }}/>}
+                <input type="checkbox" aria-label={labels[kind]} checked={!excluded.includes(kind)}
+                  onChange={e=>toggleCategory(kind,e.target.checked)}/>
                 {labels[kind]}<span>{count}</span>
               </label>
             })}
@@ -208,11 +243,12 @@ export default function PrivacyTool({files,onAdd,onReset,onEdited,onRemove}:Prop
             </button>)}
           </div>
         </>}
-        <PrivacyExport {...{rows,style,cleanOnly}} locked={busy||scanning} focus={select} onBusy={value=>{setBusy(value);onEdited(value)}}/>
+        <PrivacyExport {...{rows,style,cleanOnly,ready,navigate}} setFormat={format=>change({format})}
+          locked={busy||scanning} focus={select} onBusy={value=>{setBusy(value);onEdited(value)}}/>
       </aside>
     </div>
     <p className="flex items-start gap-1.5 text-xs leading-5 text-muted-foreground"><ChevronRight className="mt-0.5 size-4 shrink-0"/>
-      {t('检查结果仅供参考，自动识别可能漏检。更改批量设置会重置复核标记。请逐页检查可见内容，导出后再关闭。','Detection can miss details. Changing mask settings resets review marks. Check every page and export before closing.')}
+      {t('自动识别可能漏检。修改打码设置会重置复核标记。PDF 将转为图像，文字不可复制，请保留原件。','Check every page for missed details. Changing mask settings resets review marks. PDF copies lose selectable text. Keep the originals.')}
     </p>
     <Dialog open={!!prompt} onOpenChange={open=>{if(!open)ask(undefined)}}>
       <DialogContent>

@@ -32,9 +32,12 @@ const portable = {
 2. 推荐用近期版本的桌面 Chrome 或 Edge 打开。选择任一工具，点「试用示例」即可体验。
 3. 右上角可切换中英文。关闭或刷新前请先导出，分享脱敏文件前请逐页复核。
 
-在「智能打码脱敏」切到「隐私检查与批量脱敏」，混合添加 PDF 和图片，逐页复核敏感信息与元数据。
-没有遮罩的文件默认跳过。多份副本打包为 ZIP，报告与历史只用编号。「仅清理元数据」会保留可见内容。
-批量导出会把 PDF 逐页转为图像，无法保留可复制文字、链接、交互表单或数字签名。请保存好原件。
+打开「智能打码脱敏」，点「试用示例」查看一份合同，或点「批量示例」检查三份文件。
+可混合拖入 PDF 和图片。一份文件时预览区加宽，点「追加」自动展开列表。移除到只剩一份时保留该文件的编辑。
+批量导出包含勾选文件的全部页面。PDF 生成 PDF，图片转为 PNG。多份副本打包为 ZIP，只有一份时直接下载。
+副本默认按编号命名。检查报告和新增脱敏历史只用编号。旧记录和其他工具可能保留原文件名。
+批量执行「脱敏并清理」会跳过整份没有遮罩的文件。「仅清理元数据」不会打码，所有可见内容都会保留。
+两种方式都会重绘页面，PDF 副本无法保留可复制文字、链接、交互表单或数字签名。请保存好原件。
 
 水印和单份脱敏默认将全部页面导出为一份 PDF。只需要一页时，翻到该页，选择「PDF · 当前页」或「PNG · 当前页」。
 「PNG · 全部页面」会按页码打包成一个 ZIP。水印不遮盖隐私，未打码页面会保留原画面。
@@ -48,17 +51,23 @@ OCR 和重点标签可能出错，请核对原件。复核标记仅本次有效�
 如需单份 PDF，请选「合并压缩」。将导出的 ZIP 解压到新文件夹，避免覆盖原件。
 
 无需安装、启动服务或连接网络。若系统默认用编辑器打开，请右键选择浏览器。
-历史记录可能包含文件名。在共享设备上，可在设置中关闭记录并在历史页清空。
+在共享设备上，可在设置中关闭记录并在历史页清空。
 
 1. Extract the ZIP and double-click LocalDoc.html.
 2. Use a recent desktop Chrome or Edge browser. Open a tool and choose Try sample.
 3. Switch languages at the top right. Export before closing or refreshing.
    Check every page of redacted documents before sharing.
 
-In Smart Redaction, choose Privacy & batch redaction. Add PDFs and images together.
-Review each page. Files without masks are skipped by default. Multiple copies download
-as a ZIP. Reports and history use file numbers. Metadata only leaves visible content exposed.
-PDF copies are flattened and lose selectable text, links, interactive forms and digital signatures.
+In Smart Redaction, choose Try sample for one agreement or Batch sample for three files.
+Drop PDFs and images together. One file gets a wider preview. Add more opens the review
+queue. Removing files until only one remains keeps that file's edits.
+Batch export includes all pages of selected files. PDFs stay PDFs and images become PNGs.
+Multiple copies download as a ZIP. A single copy downloads directly.
+Copies use numbered names by default. Check reports and new redaction history always use
+file numbers. Older records and other tools may contain original filenames.
+In batches, Redact & clean skips files with no masks. Metadata only leaves all visible
+content exposed. Both options flatten PDF copies, removing selectable text, links,
+interactive forms and digital signatures. Keep the originals.
 
 Watermark and single-file redaction default to one PDF containing all pages. For a single
 page, navigate to it and select PDF or PNG with Current page. PNG · All pages
@@ -77,8 +86,8 @@ Multiple PDFs export as separate files in a ZIP. Choose Merge PDFs for a single 
 Extract the exported ZIP to a new folder to avoid overwriting originals.
 
 No setup, server or internet connection is required. If a text editor opens,
-right-click the file and choose your browser. History includes file names.
-On shared devices, disable it in Settings and clear old entries in History.
+right-click the file and choose your browser.
+On shared devices, disable history in Settings and clear old entries in History.
 `),
   'LICENSE': readFileSync('LICENSE'),
   'licenses/third-party.txt': readFileSync('dist/third-party.txt'),

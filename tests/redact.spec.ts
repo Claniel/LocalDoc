@@ -12,8 +12,7 @@ async function download(page: Page, format: 'PDF' | 'PNG' | 'ZIP', filename?: st
   const name = format === 'ZIP' ? '打包下载 ZIP' : '导出脱敏 ' + format
   await page.getByRole('button', { name, exact: true }).click()
   const result = await file
-  expect(result.suggestedFilename()).toMatch(new RegExp('已脱敏.*\\.' + format.toLowerCase() + '$'))
-  if (filename) expect(result.suggestedFilename()).toBe(filename)
+  expect(result.suggestedFilename()).toBe(filename ?? 'LocalDoc-001.' + format.toLowerCase())
   return readFile(await result.path())
 }
 
@@ -105,11 +104,13 @@ test('本地中英文 OCR 自动框选，三种 PNG 样式实际覆盖源像素'
     return channel
   }
   const original = sample(buffer)
+  await page.getByRole('checkbox', {name:'匿名文件名'}).uncheck()
   const format = page.getByRole('combobox', { name: '导出格式' })
   await expect(format).toHaveValue('pdf')
   await format.selectOption('png-all')
   const zip = unzipSync(await download(page, 'ZIP', '电话截图-已脱敏.zip'))
   expect(Object.keys(zip)).toEqual(['电话截图-已脱敏-p001.png'])
+  await page.getByRole('checkbox', {name:'匿名文件名'}).check()
   await format.selectOption('png')
   const black = sample(await download(page, 'PNG'))
   expect(sample(Buffer.from(zip['电话截图-已脱敏-p001.png']))).toEqual(black)
@@ -137,6 +138,7 @@ test('横向与旋转页保留独立遮罩，四种导出格式遵循页码和�
     name: '多页.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()),
   })
   await expect(page.getByText('已标记 2 处')).toBeVisible()
+  await page.getByRole('checkbox', {name:'匿名文件名'}).uncheck()
   const format = page.getByRole('combobox', { name: '导出格式' })
   await expect(format).toHaveValue('pdf')
   await expect(format.getByRole('option')).toHaveText(['PDF · 全部页面', 'PDF · 当前页', 'PNG · 全部页面', 'PNG · 当前页'])

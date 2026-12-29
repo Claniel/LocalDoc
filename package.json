@@ -1,7 +1,7 @@
 {
   "name": "localdoc",
-  "version": "1.6.0",
-  "description": "Check PDFs and images for sensitive data, remove metadata and redact files in batches offline. Compare contracts, watermark, merge, split, convert, compress and run OCR. No uploads.",
+  "version": "1.6.1",
+  "description": "Offline PDF and image toolkit. Redact one file or a batch, remove metadata and compare contracts. Merge, split, convert, compress, watermark and run OCR. No uploads.",
   "license": "MIT",
   "private": true,
   "type": "module",

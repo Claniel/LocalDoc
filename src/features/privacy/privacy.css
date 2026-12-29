@@ -13,6 +13,21 @@ main:has(> div:not([hidden]) .privacy-workspace) .page-title {margin-bottom:16px
 .privacy-stat small {display:block;font-size:12px;color:var(--muted-foreground)}
 .privacy-stat strong {display:block;font-size:21px;letter-spacing:-.03em;line-height:1.33}
 .privacy-grid {min-width:0;display:grid;align-items:start;gap:14px;grid-template-columns:clamp(226px,18vw,280px) minmax(0,1fr) clamp(265px,20vw,300px)}
+.privacy-file-heading,.privacy-single-actions {display:flex;align-items:center;gap:8px}
+.privacy-single-actions {gap:4px}
+.privacy-preview {container-type:inline-size}
+.privacy-workspace[data-layout=single] .privacy-grid {grid-template-columns:minmax(0,1fr) clamp(280px,22vw,328px);gap:18px}
+.privacy-workspace[data-layout=single] .privacy-controls {gap:11px}
+.privacy-workspace[data-layout=single] .privacy-categories label {padding-block:4px}
+.privacy-queue>[role=status] {border-bottom:1px solid var(--border)}
+@container (max-width:495px) {
+  .privacy-file-heading:has(.privacy-single-actions) {display:grid;grid-template-columns:minmax(0,1fr)}
+  .privacy-single-actions button:last-child {margin-left:auto}
+}
+@container (max-width:380px) {
+  .privacy-preview [data-slot=button][aria-label] {width:28px}
+  .privacy-preview .redaction-canvas-frame {padding-inline:8px}
+}
 .privacy-list {max-height:clamp(245px,48vh,580px);overflow:auto;padding:8px}
 .privacy-row {display:flex;align-items:center;gap:2px;border-radius:10px;border:1px solid transparent;background:var(--card);margin-bottom:3px}
 .privacy-row[data-current=true] {border-color:var(--zone-border);background:var(--zone)}
@@ -38,11 +53,11 @@ main:has(> div:not([hidden]) .privacy-workspace) .page-title {margin-bottom:16px
 .privacy-styles [data-style=blur] span {background:linear-gradient(100deg,#c1c8d5,#666d82,#b5bdcc,#49546b,#adb5c5);filter:blur(2px)}
 .privacy-categories {display:grid;gap:1px}
 .privacy-categories label {display:flex;align-items:center;gap:9px;padding:5px 1px;cursor:pointer;font-size:13px}
-.privacy-categories label:last-child {cursor:default}
 .privacy-categories label span {margin-left:auto;color:var(--muted-foreground);font-size:12px}
 .metadata-tag {background:light-dark(#f0eeff,#30294b);color:light-dark(#7141bc,#c5adff);border-radius:5px;padding:3px 6px;font-size:11px}
 .metadata-tag[data-flag=gps],.metadata-tag[data-flag=attachments] {color:light-dark(#a24512,#ffb88c);background:light-dark(#fff0dd,#442d1e)}
 .privacy-preview .redaction-canvas-frame {height:clamp(315px,42vh,580px);padding:13px}
+.privacy-workspace[data-layout=single] .redaction-canvas-frame {height:clamp(340px,50vh,740px)}
 @media(max-width:1220px) {
   .privacy-grid {grid-template-columns:minmax(0,1fr) 275px}
   .privacy-queue {grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}
@@ -59,6 +74,11 @@ main:has(> div:not([hidden]) .privacy-workspace) .page-title {margin-bottom:16px
 }
 @media(max-width:760px) {
   main:has(> div:not([hidden]) .privacy-workspace) {padding-inline:var(--gutter)}
+  .privacy-workspace[data-layout=single] .privacy-grid {grid-template-columns:minmax(0,1fr);gap:14px}
+  .privacy-workspace[data-layout=single] .redaction-canvas-frame {height:45vh}
+  .privacy-file-heading:has(.privacy-single-actions) {display:grid;grid-template-columns:minmax(0,1fr)}
+  .privacy-single-actions button:last-child {margin-left:auto}
+  .privacy-single-actions button {padding-inline:6px}
   .privacy-grid,.privacy-queue {grid-template-columns:minmax(0,1fr)}
   .privacy-stat>span {display:grid;width:29px;height:29px}
   .privacy-stat {padding:8px 10px}

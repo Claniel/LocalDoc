@@ -3,10 +3,19 @@ import { Archive, ChevronDown, Download, FileImage, FileText, LoaderCircle } fro
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
 import { outputs, type Output } from './raster'
-import type { useRasterExport } from './useRasterExport'
 
 type Props = {
-  state: ReturnType<typeof useRasterExport>
+  state: {
+    tool: 'watermark' | 'redact' | 'clean'
+    index: number
+    count: number
+    format: Output
+    setFormat: (format: Output) => void
+    busy: boolean
+    progress?: number
+    save: () => void
+    cancel: () => void
+  }
   disabled: boolean
   children?: ReactNode
 }
@@ -14,21 +23,23 @@ type Props = {
 export function RasterExportControls({ state, disabled, children }: Props) {
   const { t } = useI18n()
   const id = useId()
-  const { tool, count, index, format, setFormat, all, extension, busy, progress, save, cancel } = state
+  const { tool, count, index, format, setFormat, busy, progress, save, cancel } = state
+  const { all, extension } = outputs[format]
   const zip = extension === 'zip'
   const Icon = zip ? Archive : extension === 'pdf' ? FileText : FileImage
   const scope = zip
     ? t(count + ' 张 PNG · ZIP', count + (count === 1 ? ' PNG' : ' PNGs') + ' · ZIP')
     : all ? t('共 ' + count + ' 页', count + (count === 1 ? ' page' : ' pages'))
       : t('仅第 ' + (index + 1) + ' 页', 'Page ' + (index + 1) + ' only')
-  const action = tool === 'watermark' ? t('导出水印 ', 'Export watermarked ') : t('导出脱敏 ', 'Export redacted ')
+  const action = tool === 'watermark' ? t('导出水印 ', 'Export watermarked ')
+    : tool === 'clean' ? t('导出 ', 'Export ') : t('导出脱敏 ', 'Export redacted ')
   const status = zip && progress === count ? t('正在打包 ZIP…', 'Creating ZIP…')
     : t('正在导出', 'Exporting') + (all ? ' ' + progress + ' / ' + count : '…')
 
-  return <div className="mt-auto space-y-2.5 border-t border-border pt-3">
+  return <div className={tool === 'watermark' ? 'mt-auto space-y-2.5 border-t border-border pt-3' : 'space-y-2.5'}>
     <div className="flex flex-wrap items-center justify-between gap-1">
       <label htmlFor={id} className="text-sm font-semibold">{t('导出格式', 'Export format')}</label>
-      <span id={id+'-scope'} aria-live="polite" className="rounded-md bg-accent px-2 py-0.5 text-xs font-medium text-primary tabular-nums">{scope}</span>
+      <span id={id+'-scope'} aria-live="polite" className="rounded-md bg-accent px-2 py-0.5 text-xs font-medium text-primary tabular-nums">{count ? scope : '—'}</span>
     </div>
     <div className="relative">
       <Icon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"/>
@@ -43,7 +54,7 @@ export function RasterExportControls({ state, disabled, children }: Props) {
       <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"/>
     </div>
     {children}
-    <Button className="w-full" onClick={save} disabled={busy || disabled} aria-describedby={id+'-scope'}>
+    <Button className={tool === 'watermark' ? 'w-full' : 'privacy-export w-full'} onClick={save} disabled={busy || disabled} aria-describedby={id+'-scope'}>
       {busy ? <><LoaderCircle className="animate-spin"/><span role="status">{status}</span></>
         : zip ? <><Archive/>{t('打包下载 ZIP', 'Download ZIP')}</>
           : <><Download/>{action + extension.toUpperCase()}</>}

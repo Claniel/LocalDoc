@@ -58,11 +58,11 @@ async function sampleScan() {
   return new File([blob],t('会议记录样例.png','Sample notes.png'),{type:'image/png'})
 }
 
-export async function makeExample(tool:Tool):Promise<File[]> {
+export async function makeExample(tool:Tool,batch=false):Promise<File[]> {
   if(tool==='images'||tool==='toPdf') return Promise.all([0,1,2].map(picture))
   if(tool==='ocr') return [await sampleScan()]
   const {PDFDocument, StandardFonts, rgb} = await import('pdf-lib')
-  if(tool==='privacy'){
+  if(tool==='redact' && batch){
     const [agreement] = await makeExample('redact')
     const invoice = await PDFDocument.create()
     invoice.setAuthor('LocalDoc Demo')

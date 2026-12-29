@@ -30,10 +30,12 @@ it.each(['zh','en'] as const)('finds both directions by name and keeps the recen
 
 it('offers comparison only for a pair or a single starting file',()=>{
   const pdf=new File(['A'],'draft.pdf'),image=new File(['B'],'scan.png')
-  expect(matchingTools('',[pdf,image])).toEqual(['compare','privacy'])
-  expect(matchingTools('',[pdf,pdf,image])).toEqual(['privacy'])
-  expect(matchingTools('元数据')).toEqual(['privacy'])
-  expect(matchingTools('batch redaction')).toEqual(['privacy'])
+  expect(matchingTools('',[pdf,image])).toEqual(['compare','redact'])
+  expect(matchingTools('',[pdf,pdf,image])).toEqual(['redact'])
+  for (const query of ['元数据','批量脱敏','单份脱敏','batch redaction','privacy']) {
+    expect(matchingTools(query)).toEqual(['redact'])
+  }
+  expect(sectionModes.redact).toEqual(['redact'])
   expect(matchingTools('',[image])).toContain('compare')
   expect(matchingTools('',[pdf,pdf,pdf])).not.toContain('compare')
 })

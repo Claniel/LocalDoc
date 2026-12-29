@@ -16,21 +16,20 @@ async function download(page:Page,name:string) {
   return {name:file.suggestedFilename(),data:await readFile(await file.path())}
 }
 
-test('多份拖入自动切换，单份编辑独立保留，文件级调整和报告不泄露原文',async({page})=>{
+test('多份拖入直接显示列表，文件级调整和报告不泄露原文',async({page})=>{
   await page.goto('/#redact')
-  await button(page,'试用示例').click()
-  await expect(page.getByText('已标记 5 处')).toBeVisible()
-  await button(page,'马赛克').click()
+  await expect(page.locator('.mode-switch')).toHaveCount(0)
   const input=page.locator('input[type=file]')
   const a=await fixture('private.pdf','Contact 13800138000','No private details')
   const b=await fixture('private.pdf','person@example.com')
   await input.setInputFiles([a,b])
-  await expect(page).toHaveURL(/#privacy$/)
+  await expect(page).toHaveURL(/#redact$/)
   const files=page.locator('.file-select')
   await expect(files).toHaveCount(2)
   await expect(page.locator('.privacy-export')).toBeEnabled()
   await expect(page.locator('.metadata-tag[data-flag=author]')).toHaveText('作者')
   await expect(page.locator('.privacy-workspace')).not.toContainText('SecretAuthor')
+  await button(page,'马赛克').click()
   await button(page,'标记本文件已复核').click()
   await button(page,'下一份待复核 →').click()
   await expect(files.last()).toHaveAttribute('aria-current','true')
@@ -41,9 +40,9 @@ test('多份拖入自动切换，单份编辑独立保留，文件级调整和�
   expect(report).toContain('电子邮箱')
   expect(report).toContain('作者')
   expect(report).not.toMatch(/private\.pdf|13800138000|example.com|SecretAuthor|ConfidentialSubject/)
-  await button(page,'单份脱敏').click()
+  await page.goto('/#pdf')
+  await page.getByRole('navigation').getByText('智能打码脱敏').click()
   await expect(button(page,'马赛克')).toHaveAttribute('aria-pressed','true')
-  await button(page,'隐私检查与批量脱敏').click()
   await expect(files.first()).toContainText('已复核')
   await expect(files.last()).toHaveAttribute('aria-current','true')
   const email = page.getByRole('checkbox',{name:'电子邮箱',exact:true})
@@ -72,21 +71,21 @@ test('多份拖入自动切换，单份编辑独立保留，文件级调整和�
       db.result.close()
     }
   }))
-  expect(tasks).toEqual([expect.objectContaining({tool:'privacy',names:['LocalDoc-001.pdf','LocalDoc-002.pdf']})])
+  expect(tasks).toEqual([expect.objectContaining({tool:'redact',names:['LocalDoc-001.pdf','LocalDoc-002.pdf']})])
   expect(JSON.stringify(tasks)).not.toMatch(/private\.pdf|13800138000|example.com|SecretAuthor|ConfidentialSubject/)
   await page.reload()
   await expect(page.locator('main')).toContainText('LocalDoc-002.pdf')
   await expect(page.locator('main')).not.toContainText('private.pdf')
 })
 
-test('检查单份原件时独立扫描，切换仅清理和重新 OCR 不丢手动框',async({page})=>{
+test('单份文件直接检查隐私，切换仅清理和重新 OCR 不丢手动框',async({page})=>{
   await page.goto('/#redact')
   await page.locator('input[type=file]').setInputFiles(await fixture('sample.pdf','13800138000'))
   const phone=page.getByRole('button',{name:/移除手机号码遮罩/})
   await phone.click()
-  await button(page,'隐私检查与批量脱敏').click()
-  await button(page,'检查单份脱敏中的原件').click()
-  await expect(phone).toHaveCount(1)
+  await expect(phone).toHaveCount(0)
+  await expect(page.locator('.metadata-tag[data-flag=author]')).toBeVisible()
+  await expect(page.locator('.privacy-queue')).toHaveCount(0)
   const rect=(await page.locator('.privacy-preview canvas').boundingBox())!
   await page.mouse.move(rect.x+12,rect.y+12)
   await page.mouse.down()
@@ -103,8 +102,7 @@ test('检查单份原件时独立扫描，切换仅清理和重新 OCR 不丢手
   await button(page,'确认').click()
   await expect(manual).toBeVisible({timeout:40000})
   await expect(button(page,'标记本文件已复核')).toBeEnabled()
-  await button(page,'单份脱敏').click()
-  await expect(phone).toHaveCount(0)
+  await expect(phone).toHaveCount(1)
 })
 
 test('批量检查跳过损坏件，可追加、补框、移除、撤销和清空',async({page})=>{
@@ -114,7 +112,8 @@ test('批量检查跳过损坏件，可追加、补框、移除、撤销和清�
   await expect(page.locator('.file-select').last()).toContainText('未打码')
   await expect(button(page,'重试检查')).toBeVisible()
   await button(page,'移除文件 1').click()
-  await expect(button(page,'移除文件 2')).toBeVisible()
+  await expect(page.locator('.privacy-queue')).toHaveCount(0)
+  await expect(button(page,'追加')).toBeVisible()
   const canvas=page.locator('.privacy-preview canvas')
   await expect(canvas).toBeVisible()
   const rect=(await canvas.boundingBox())!
@@ -125,6 +124,7 @@ test('批量检查跳过损坏件，可追加、补框、移除、撤销和清�
   await expect(page.locator('.privacy-export')).toBeEnabled()
   await input.setInputFiles(await fixture('b.pdf','test@example.com'))
   await expect(page.locator('.privacy-row[data-state=done]')).toHaveCount(2)
+  await expect(button(page,'移除文件 2')).toBeVisible()
   await expect(button(page,'导出 ZIP')).toBeEnabled()
   await button(page,'撤销上一次编辑').click()
   await expect(page.locator('.file-select').first()).toContainText('未打码')
@@ -175,7 +175,9 @@ test('排除类别后列出未遮盖项，跳过文件不影响匿名编号，�
 
 test('内置混合示例可暂停恢复，切换中英文、深色和窄屏不丢进度',async({page},info)=>{
   await page.goto('/#privacy')
-  await button(page,'试用示例').click()
+  await expect(page.getByRole('heading',{name:'智能打码脱敏'})).toBeVisible()
+  await expect(page.locator('.mode-switch')).toHaveCount(0)
+  await button(page,'批量示例').click()
   await button(page,'暂停检查').click()
   await button(page,'继续检查').click()
   await expect(page.locator('.privacy-row[data-state=done]')).toHaveCount(3,{timeout:50000})

@@ -142,7 +142,59 @@ it('releases the current worker immediately on cancellation and never starts the
   expect(openSource).toHaveBeenCalledTimes(1)
 })
 
-it('preserves existing creator and producer for ordinary redaction and watermark exports', async () => {
+it('exports only a selected PDF page under its stable anonymous number, without metadata', async () => {
+  const original = source(2)
+  vi.mocked(openSource).mockResolvedValueOnce(original)
+  const { filename, blob } = await exportPrivateCopies([{...item('notes.pdf', 2, [[], [mask]]), id: 9}], {
+    ...setup(), single: { format:'pdf-current', pageIndex:1, cleanOnly:false },
+  })
+  expect(filename).toBe('LocalDoc-009-p2.pdf')
+  expect(original.render.mock.calls).toEqual([[1]])
+  const pdf = await PDFDocument.load(await blob.arrayBuffer(), { updateMetadata:false })
+  expect(pdf.getPages().map(page=>page.getWidth())).toEqual([121])
+  expect(pdf.context.trailerInfo.Info).toBeUndefined()
+  expect(painted).toEqual([0])
+})
+
+it('exports every page in a PNG archive with numbered names and the correct page-specific masks', async () => {
+  vi.mocked(openSource).mockResolvedValueOnce(source(2))
+  const { filename, blob } = await exportPrivateCopies([item('patient.pdf',2,[[mask],[]])], {
+    ...setup(), single: { format:'png-all', pageIndex:1, cleanOnly:false },
+  })
+  expect(filename).toBe('LocalDoc-001.zip')
+  const files = unzipSync(new Uint8Array(await blob.arrayBuffer()))
+  expect(Object.keys(files)).toEqual(['LocalDoc-001-p001.png','LocalDoc-001-p002.png'])
+  expect(Object.values(files).map(bytes=>PNG.sync.read(Buffer.from(bytes)).data[0])).toEqual([0,255])
+})
+
+it('only uses the original stem when requested and omits masks during metadata cleanup', async () => {
+  const original = item('sample.webp',1,[[mask]])
+  const copy = await exportPrivateCopies([original], {
+    ...setup(false), single: { format:'png', pageIndex:0, cleanOnly:false },
+  })
+  expect(copy.filename).toBe('sample-已脱敏.png')
+  const clean = await exportPrivateCopies([original], {
+    ...setup(), single: { format:'pdf', pageIndex:0, cleanOnly:true },
+  })
+  expect(clean.filename).toBe('LocalDoc-001.pdf')
+  expect(painted).toEqual([0,255])
+  const pdf = await PDFDocument.load(await clean.blob.arrayBuffer(), { updateMetadata:false })
+  expect(pdf.context.trailerInfo.Info).toBeUndefined()
+})
+
+it('rejects invalid pages, unmasked current-page redactions and single-file options on a batch', async () => {
+  const original = item('source.pdf',2,[[mask],[]])
+  const single = { format:'png' as const, pageIndex:1, cleanOnly:false }
+  vi.mocked(openSource).mockResolvedValue(source(2))
+  for (const pageIndex of [-1,1,2]) {
+    await expect(exportPrivateCopies([original], {...setup(),single:{...single,pageIndex}}))
+      .rejects.toMatchObject({name:'PrivacyExportError',index:0})
+  }
+  await expect(exportPrivateCopies([original,original], {...setup(),single})).rejects.toThrow()
+  expect(painted).toEqual([])
+})
+
+it('preserves existing creator and producer for watermark exports', async () => {
   const { blob } = await exportRaster({
     source: source(1), pageIndex: 0, format: 'pdf', stem: 'sample',
     overlay: vi.fn(), progress: vi.fn(), signal: new AbortController().signal,

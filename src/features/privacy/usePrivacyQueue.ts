@@ -7,6 +7,6 @@ export function usePrivacyQueue(files: File[]) {
   const [queue] = useState(() => createPrivacyQueue(files))
   const snapshot = useSyncExternalStore(queue.subscribe, queue.snapshot)
   useEffect(() => queue.append(files), [queue, files])
-  const { pause, resume, remove, retry } = queue
-  return { ...snapshot, pause, resume, remove, retry }
+  const { pause, resume, stopScan, remove, retry } = queue
+  return { ...snapshot, pause, resume, stopScan, remove, retry }
 }

@@ -90,6 +90,29 @@ it('quarantines failed files and incomplete OCR, and tolerates a metadata read e
   stop()
 })
 
+it('resumes even if the cancelled PDF loader stays pending and ignores a late completion', async () => {
+  const previous = Promise.withResolvers<Source>()
+  const resumed = Promise.withResolvers<Source>()
+  opened.mockReturnValueOnce(previous.promise).mockReturnValueOnce(resumed.promise)
+  const queue = createPrivacyQueue([pdf, image])
+  const unsubscribe = queue.subscribe(vi.fn())
+  await until(() => opened.mock.calls.length === 1)
+  queue.pause()
+  queue.resume()
+  await until(() => opened.mock.calls.length === 2)
+  expect(opened.mock.calls[0][1].aborted).toBe(true)
+  previous.resolve(sample())
+  await previous.promise
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(queue.snapshot().items.map(row => row.state)).toEqual(['scanning','queued'])
+  expect(opened).toHaveBeenCalledTimes(2)
+  expect(metadata).not.toHaveBeenCalled()
+  resumed.resolve(sample())
+  await until(() => queue.snapshot().items.every(row => row.state === 'done'))
+  expect(opened.mock.calls.map(([file]) => file)).toEqual([pdf, pdf, image])
+  unsubscribe()
+})
+
 it('pauses during OCR and resumes without rescanning completed files or retaining stale masks', async () => {
   const hold = Promise.withResolvers<void>()
   ocr.mockResolvedValueOnce().mockImplementationOnce(async (_, __, ___, report, progress) => {
@@ -140,4 +163,87 @@ it('keeps distinct IDs for duplicate entries when removing an active item or dis
   expect(listener).not.toHaveBeenCalled()
   expect(metadata).not.toHaveBeenCalled()
   expect(opened).toHaveBeenCalledTimes(2)
+})
+
+it('stops OCR for manual review, ignores late results and retries every page on demand', async () => {
+  const hold = Promise.withResolvers<void>()
+  ocr.mockImplementationOnce(async (_, __, ___, report, progress) => {
+    progress({ kind: 'ocr', page: 2 }, 55)
+    await hold.promise
+    report(1, [{ kind:'card', x:1, y:1, w:20, h:15 }])
+    progress({ kind: 'ocr', page: 2 }, 100)
+  })
+  const queue = createPrivacyQueue([pdf])
+  const unsubscribe = queue.subscribe(vi.fn())
+  await until(() => queue.snapshot().progress?.value === 55)
+  expect(queue.snapshot().items[0].pages).toEqual([])
+  queue.stopScan(1)
+  const stopped = queue.snapshot().items[0]
+  expect(stopped).toMatchObject({
+    state:'done', count:2, partial:true, metadata:{ flags:['title'], incomplete:false },
+    pages:[[{ kind:'phone' }], []],
+  })
+  expect(queue.snapshot().progress).toBeUndefined()
+  expect(opened.mock.calls[0][1].aborted).toBe(true)
+  queue.append([pdf, image])
+  expect(opened).toHaveBeenCalledTimes(1)
+  hold.resolve()
+  await until(() => queue.snapshot().items[1].state === 'done')
+  expect(queue.snapshot().items[0]).toBe(stopped)
+  expect(stopped.pages[1]).toEqual([])
+  queue.remove(2)
+  queue.retry(1, true)
+  await until(() => queue.snapshot().items[0].state === 'done')
+  expect(ocr.mock.calls.at(-1)?.[1]).toEqual([0,1])
+  expect(queue.snapshot().items[0].partial).toBeUndefined()
+  expect(queue.snapshot().items[0].pages[0]).toHaveLength(1)
+  unsubscribe()
+})
+
+it('requires an opened source and marks metadata unfinished if the user stops during inspection', async () => {
+  const open = Promise.withResolvers<Source>()
+  opened.mockReturnValueOnce(open.promise)
+  const inspect = Promise.withResolvers<Awaited<ReturnType<typeof inspectMetadata>>>()
+  metadata.mockReturnValueOnce(inspect.promise)
+  const queue = createPrivacyQueue([pdf])
+  const unsubscribe = queue.subscribe(vi.fn())
+  await until(() => opened.mock.calls.length === 1)
+  queue.stopScan(1)
+  expect(queue.snapshot().items[0].state).toBe('scanning')
+  open.resolve(sample())
+  await until(() => metadata.mock.calls.length === 1)
+  queue.stopScan(1)
+  expect(queue.snapshot().items[0]).toMatchObject({
+    state:'done', partial:true, pages:[[],[]], metadata:{ flags:[], incomplete:true },
+  })
+  inspect.resolve({ flags:['title'], incomplete:false })
+  await inspect.promise
+  expect(queue.snapshot().items[0].metadata?.incomplete).toBe(true)
+  expect(ocr).not.toHaveBeenCalled()
+  unsubscribe()
+})
+
+it('requires an explicit recovery for incomplete scans and never accepts broken or locked files', async () => {
+  opened.mockRejectedValueOnce({ name:'PasswordException' }).mockRejectedValueOnce(new Error('invalid image'))
+  const hold = Promise.withResolvers<void>()
+  ocr.mockRejectedValueOnce(new Error('interrupted')).mockReturnValueOnce(hold.promise)
+  const queue = createPrivacyQueue([pdf, image, pdf, image])
+  const unsubscribe = queue.subscribe(vi.fn())
+  await until(() => ocr.mock.calls.length === 2)
+  const { items, progress } = queue.snapshot()
+  expect(items[2]).toMatchObject({ state:'failed', error:'incomplete', pages:[] })
+  queue.stopScan(1)
+  queue.stopScan(2)
+  queue.stopScan(3)
+  const recovered = queue.snapshot()
+  expect(recovered.items.map(row => row.state)).toEqual(['failed','failed','done','scanning'])
+  expect(recovered.items[2]).toMatchObject({ partial:true, pages:[[{ kind:'phone' }],[]] })
+  expect(recovered.items[2].error).toBeUndefined()
+  expect(recovered.progress).toBe(progress)
+  expect(opened.mock.calls[3][1].aborted).toBe(false)
+  queue.pause()
+  queue.stopScan(4)
+  expect(queue.snapshot().items[3].state).toBe('queued')
+  hold.resolve()
+  unsubscribe()
 })

@@ -59,11 +59,13 @@ try {
   assert.ok(images.every(file=>file.byteLength<=100*1024))
   console.log('Image compression and ZIP passed · bytes:', images.map(file=>file.byteLength))
   await nav('Smart Redaction')
+  await expect(page.locator('.mode-switch')).toHaveCount(0)
   await sample()
   await page.getByText('5 marked', {exact:true}).waitFor()
   const redactFormat = page.getByRole('combobox',{name:'Export format',exact:true})
   await expect(redactFormat).toHaveValue('pdf')
   assert.equal((await download('Export redacted PDF')).toString('ascii',0,5),'%PDF-')
+  await button('Close file').click()
   console.log('Redacted PDF passed')
   const bytes = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
@@ -77,7 +79,9 @@ try {
   await page.getByText('1 marked',{exact:true}).waitFor({timeout:45000})
   await expect(redactFormat).toHaveValue('pdf')
   console.log('OCR with bundled language data passed')
+  await button('Close file').click()
   const contract = await PDFDocument.create()
+  contract.setAuthor('OfflineUser')
   const pageHeights = [120,180]
   for (const height of pageHeights) {
     contract.addPage([300,height]).drawText('13800138000',{x:30,y:50,size:20,color:rgb(0,0,1)})
@@ -90,7 +94,7 @@ try {
   assert.deepEqual(redacted.getPages().map(p=>p.getSize()),[{width:300,height:180}])
   await redactFormat.selectOption('png-all')
   const masked = unzipSync(await download('Download ZIP'))
-  assert.deepEqual(Object.keys(masked),['contract-redacted-p001.png','contract-redacted-p002.png'])
+  assert.deepEqual(Object.keys(masked),['LocalDoc-001-p001.png','LocalDoc-001-p002.png'])
   for (const [i, data] of Object.values(masked).entries()) {
     const png = pngjs.PNG.sync.read(Buffer.from(data))
     assert.deepEqual([png.width,png.height],[600,pageHeights[i]*2])
@@ -100,10 +104,8 @@ try {
     assert.ok(stripe.every((v,j)=>v===(j%4===3?255:0)), 'Missing redaction on page '+(i+1))
   }
   console.log('Redacted current-page PDF and numbered PNG archive with page-specific masks passed')
-  await button('Privacy & batch redaction').click()
-  contract.setAuthor('OfflineUser')
+  await expect(page.locator('.privacy-queue')).toHaveCount(0)
   await page.locator('input[type=file]').setInputFiles([
-    {name:'sensitive-file.pdf',mimeType:'application/pdf',buffer:Buffer.from(await contract.save())},
     {name:'screenshot.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')},
   ])
   await expect(page.locator('.privacy-row[data-state=done]')).toHaveCount(2,{timeout:60000})
@@ -111,7 +113,7 @@ try {
   const audit=(await download('Check report · TXT')).toString('utf8')
   assert.match(audit,/Mobile number/)
   assert.match(audit,/Author/)
-  assert.doesNotMatch(audit,/OfflineUser|13800138000|sensitive-file|screenshot.png/)
+  assert.doesNotMatch(audit,/OfflineUser|13800138000|contract\.pdf|screenshot\.png/)
   await button('Export ZIP').click()
   const cleanFiles=unzipSync(await download('Confirm export'))
   assert.deepEqual(Object.keys(cleanFiles),['LocalDoc-001.pdf','LocalDoc-002.png'])
@@ -119,7 +121,11 @@ try {
   assert.equal(cleanPdf.context.trailerInfo.Info,undefined)
   assert.equal(cleanPdf.getPageCount(),2)
   assert.equal(pngjs.PNG.sync.read(Buffer.from(cleanFiles['LocalDoc-002.png'])).width,1100)
-  console.log('Offline privacy check, anonymous report and mixed batch redaction passed')
+  await button('Remove file 2').click()
+  await expect(page.locator('.privacy-queue')).toHaveCount(0)
+  await expect(redactFormat).toHaveValue('png-all')
+  await expect(page.getByRole('combobox',{name:'Review page'})).toHaveValue('1')
+  console.log('Offline adaptive redaction, anonymous report, mixed export and single-file state restoration passed')
   await nav('Image & PDF Compressor')
   await selected('Image compression')
   await button('PDF compression').click()

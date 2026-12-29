@@ -1,4 +1,5 @@
 import { categoryLabels, type Category, type Mask } from '@/features/redact/detection'
+import type { Output } from '@/features/redact/raster'
 import { t } from '@/lib/i18n'
 import { metadataLabel } from './metadata'
 import type { PrivacyItem } from './queue'
@@ -9,7 +10,15 @@ export type Edits = {
   removed: Set<Mask>
   steps: Step[]
 }
-export type FileReview = { edits?: Edits; page?: number; reviewed?: boolean; skip?: boolean }
+export type FileReview = {
+  edits?: Edits
+  page?: number
+  format?: Output
+  zoom?: number | 'page'
+  drawing?: boolean
+  reviewed?: boolean
+  skip?: boolean
+}
 export type Reviews = Record<number, FileReview>
 export type Policy = { excluded: Category[]; cleanOnly: boolean }
 
@@ -54,10 +63,10 @@ export function reviewFiles(items: PrivacyItem[], reviews: Reviews, policy: Poli
     edits?.manual.forEach((page,mask) => {
       if (!pages[page]) return
       counts.manual++
-      if (!policy.cleanOnly) {
+      if (!policy.cleanOnly && !policy.excluded.includes('manual')) {
         pages[page].push(mask)
         masks++
-      }
+      } else if (!policy.cleanOnly) omitted.manual++
     })
     const eligible = item.state === 'done' && (policy.cleanOnly || masks > 0)
     const included = eligible && !review.skip
@@ -76,27 +85,33 @@ export function failureReason(error: PrivacyItem['error']) {
 
 // File numbers follow the queue. The report deliberately contains no filenames,
 // OCR text, field values, object URLs or document excerpts.
-export function privacyReport(rows: Row[]) {
+export function privacyReport(rows: Row[], cleanOnly=false) {
   const labels = categoryLabels(t)
   const lines = ['LocalDoc · ' + t('隐私检查报告','Privacy check report'),
     t('按队列编号，仅列出检查结果和当前遮罩。请对照原件复核。','Queue order. Findings and current masks only. Check the originals for missed details.')]
   for (const row of rows) {
     const { item, review, masks, pages } = row
+    const currentOnly = rows.length===1 && (review.format==='pdf-current' || review.format==='png')
+    const current = review.page??0
+    const included = row.included && (!currentOnly || cleanOnly || !!pages[current]?.length)
     lines.push('', t('文件 ','File ') + String(item.id).padStart(3, '0') +
-      (row.included ? t(' · 计划导出',' · Included') : t(' · 跳过',' · Skipped')))
+      (included ? t(' · 计划导出',' · Included') : t(' · 跳过',' · Skipped')))
     if (item.state !== 'done') {
       lines.push(item.state === 'failed' ? failureReason(item.error) : t('尚未检查完成','Not yet checked'))
       continue
     }
+    if (included && currentOnly) lines.push(t('仅导出第 '+(current+1)+' 页，以下检查结果覆盖全部页面。','Export page '+(current+1)+' only. Findings below cover the whole file.'))
+    if (included && cleanOnly) lines.push(t('仅清理元数据，页面内容可见。','Metadata only. Page contents remain visible.'))
     lines.push(item.count + t(' 页',item.count===1?' page':' pages') + ' · ' + (review.reviewed ? t('已复核','Reviewed') : t('待复核','Pending')),
       t('自动检出 ','Detected ') + row.detected + t(' 处 · 当前遮罩 ',' · Current masks ') + masks,
       t('元数据及附加项 · ','Metadata and extras · ') + (item.metadata?.flags.map(metadataLabel).join(' / ') || t('未检出','None detected')))
+    if (item.partial) lines.push(t('自动扫描未完成，请逐页手动复核','Automatic scan incomplete. Review every page manually.'))
     if (item.metadata?.incomplete) lines.push(t('部分元数据无法检查','Some metadata could not be checked'))
     for (const [i, hits] of item.pages.entries()) {
       const counts = new Map<Category,number>()
       hits.forEach(({kind})=>counts.set(kind,(counts.get(kind) ?? 0)+1))
       lines.push(t('第 '+(i+1)+' 页','Page '+(i+1)) + ' · ' +
-        ([...counts].map(([kind,n]) => labels[kind]+' × '+n).join(' / ') || t('未检出','None detected')) +
+        ([...counts].map(([kind,n]) => labels[kind]+' × '+n).join(' / ') || (item.partial ? t('扫描未完成，需复核','Scan incomplete, review manually') : t('未检出','None detected'))) +
         t(' · 遮罩 ',' · Masks ') + pages[i].length)
     }
   }

@@ -4,11 +4,11 @@ import { ImageError } from '@/features/images/errors'
 import { downloadBlob, formatBytes, outputStem } from '@/lib/files'
 import { recordTask } from '@/lib/history'
 import { t } from '@/lib/i18n'
-import { exportRaster, outputs, type Output, type Overlay } from './raster'
+import { exportRaster, type Output, type Overlay } from './raster'
 import type { Source } from './source'
 
 type Options = {
-  tool: 'watermark' | 'redact'
+  tool: 'watermark'
   file: File
   source?: Source
   index: number
@@ -38,17 +38,14 @@ export function useRasterExport({ tool, file, source, index, overlay }: Options)
     job.current = controller
     setProgress(0)
     try {
-      const stem = outputStem(file.name) + (tool === 'watermark'
-        ? t('-水印', '-watermarked') : t('-已脱敏', '-redacted'))
+      const stem = outputStem(file.name) + t('-水印', '-watermarked')
       const { blob, filename } = await exportRaster({
         source, pageIndex: index, format, stem, overlay, signal,
         progress: step => { if (!signal.aborted) setProgress(step) },
       })
       signal.throwIfAborted()
       downloadBlob(blob, filename)
-      toast.success((tool === 'watermark'
-        ? t('已导出水印文件 · ', 'Watermarked file exported · ')
-        : t('已导出脱敏文件 · ', 'Redacted file exported · ')) + formatBytes(blob.size))
+      toast.success(t('已导出水印文件 · ', 'Watermarked file exported · ') + formatBytes(blob.size))
       void recordTask({ tool, names: [file.name], inputBytes: file.size, outputBytes: blob.size })
     } catch (error) {
       if (!signal.aborted) toast.error(error instanceof ImageError ? error.message :
@@ -62,7 +59,7 @@ export function useRasterExport({ tool, file, source, index, overlay }: Options)
   }
 
   return {
-    tool, index, count: source?.count ?? 1, format, setFormat, ...outputs[format],
+    tool, index, count: source?.count ?? 1, format, setFormat,
     busy, progress, cancel, save,
   }
 }

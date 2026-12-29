@@ -3,12 +3,12 @@ import { toast } from 'sonner'
 import { useEffect, useState } from 'react'
 import { t } from './i18n'
 
-export const toolKeys = ['pdf', 'compress', 'toImages', 'toPdf', 'images', 'ocr', 'redact', 'privacy', 'watermark', 'compare'] as const
+export const toolKeys = ['pdf', 'compress', 'toImages', 'toPdf', 'images', 'ocr', 'redact', 'watermark', 'compare'] as const
 export type Tool = typeof toolKeys[number]
 export type Task = { tool: Tool; names: string[]; inputBytes: number; outputBytes: number }
 export type Entry = Task & { id: number; created: number }
 interface HistoryDB extends DBSchema {
-  tasks: { key: number; value: Omit<Entry,'id'> & { id?: number } }
+  tasks: { key: number; value: Omit<Entry,'id'|'tool'> & { id?: number; tool: Tool|'privacy' } }
 }
 export const titles = {
   get home() { return t('工具首页', 'Home') },
@@ -20,7 +20,6 @@ export const titles = {
   get watermark() { return t('图片与 PDF 水印', 'Image & PDF Watermark') },
   get compare() { return t('图片与 PDF 对比', 'Image & PDF Compare') },
   get redact() { return t('智能打码脱敏', 'Smart Redaction') },
-  get privacy() { return t('隐私检查与批量脱敏', 'Privacy & batch redaction') },
   get images() { return t('图片压缩与转换', 'Image Compressor') },
   get history() { return t('历史记录', 'History') },
 }
@@ -72,7 +71,10 @@ export async function readTasks() {
   const database = await db()
   const rows = await database.getAll('tasks')
   database.close()
-  return rows.reverse() as Entry[]
+  // v1.6.0 stored batch checks separately. Keep the original records intact.
+  return rows.reverse().map((row):Entry=>({
+    ...row, id:row.id!, tool:row.tool==='privacy'?'redact':row.tool,
+  }))
 }
 
 // Reports and extracted text are not compressed copies.

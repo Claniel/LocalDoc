@@ -5,7 +5,7 @@
   <p><strong>🟢 100% Local & Offline · Zero Cloud Upload</strong><br/>100% 本地离线处理 · 文件不离开你的设备</p>
   <p>一个 HTML 文件，七个离线工具。发合同前查改动，发附件前查隐私。还可合并拆分 PDF、图片与 PDF 互转、加水印、批量压缩和中英文 OCR。</p>
   <p>Open-Source Privacy-First Local PDF &amp; Document Toolkit — Free Alternative to Smallpdf &amp; Adobe Acrobat</p>
-  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.6.0">v1.6.0</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
+  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.6.1">稳定版 · Stable v1.6.1</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
   <h3><a href="https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip">⬇ 下载便携版 · Download LocalDoc</a></h3>
   <p>解压后双击 <code>LocalDoc.html</code>，无需安装。<br/>Extract the ZIP and open <code>LocalDoc.html</code>. No setup required.</p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/releases/latest">版本说明 / Release notes</a> · <a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
@@ -13,9 +13,9 @@
 
 **合同里的手机号打码了，文件属性里还留着谁的名字？** 把合同、付款通知和照片一起拖进「智能打码脱敏」。除了页面上的敏感信息，还能检查 PDF 作者、批注、附件和照片定位信息。
 
-**v1.6.0 · [隐私检查与批量脱敏](#privacy-check)**　逐页复核打码位置，补上遗漏的选区，再将多份副本打包为 ZIP。默认用编号命名，另可下载不含原文件名和原文的 TXT 检查报告。
+**v1.6.1 · [智能打码脱敏](#privacy-check)**　一份文件时预览区更宽，追加第二份自动展开复核列表。移除到只剩一份时，原来的打码、页码和导出设置都还在。检查报告和新增脱敏历史只用文件编号。
 
-**New in v1.6.0 · Privacy checks and batch redaction**　Check PDFs and photos together for sensitive text and metadata. Review each page, download numbered copies in a ZIP and save a TXT report without original filenames or text. [English guide](#english)
+**New in v1.6.1 · Smart Redaction**　Start with one document, add more to show the review queue and return to one without losing your masks, page or export settings. Check reports and new redaction history entries use file numbers only. [English guide](#english)
 
 ![批量检查虚构合同、付款通知和图片，复核遮罩及元数据](./docs/demo-privacy.png)
 
@@ -46,7 +46,7 @@
 2. 将 ZIP 解压到自己的文件夹，双击 **`LocalDoc.html`**。如果默认打开了文本编辑器，右键选择新版桌面 Chrome 或 Edge。
 3. 右上角可以切换 **English / 中文**。在首页选一个工具，点击「试用示例」。第一次打开就能离线操作，无需安装 Node.js 或 Docker。
 
-**第一次试用**　打开「智能打码脱敏」→「隐私检查与批量脱敏」→「试用示例」。选中付款通知，查看作者和标题标签。第一页的金额和第二页的邮箱分别被遮盖。核对后点「导出 ZIP」，再下载检查报告，对照文件编号查看结果。
+**第一次试用**　打开「智能打码脱敏」→「批量示例」。等三份文件检查完成，选中付款通知，查看作者和标题标签，复核第一页的金额和第二页的邮箱。点「导出 ZIP」，核对范围后确认导出，再下载 TXT 检查报告，对照文件编号查看结果。
 
 便携版将应用、字体、PDF 引擎和中英文 OCR 数据放在同一个 HTML 文件内。无需开启本地服务或修改浏览器的安全选项。**导出后再刷新或关闭**。部分浏览器对本地文件的存储有限制，移动 HTML、换浏览器或清理数据后可能看不到旧历史和语言偏好。
 
@@ -118,20 +118,26 @@ npm start
 | 图片与 PDF 压缩 | [图片压缩](http://127.0.0.1:3000/#images) 支持批量压缩、JPG / PNG / WebP 格式互转和滑动对比。[PDF 压缩](http://127.0.0.1:3000/#compress) 可为每份输出设置体积上限 | 单份 PDF 直接下载，多份输出打包为 ZIP。每张图片或每份 PDF 单独核验大小 |
 | [OCR 文字提取](http://127.0.0.1:3000/#ocr) | 读取图片或 PDF，逐页查看和校对，可切换整份 OCR | 复制文字或导出 UTF-8 TXT，不保留排版 |
 | [图片与 PDF 水印](http://127.0.0.1:3000/#watermark) | 选入职、租房、办理业务等用途或自定义文字，选填有效日期，调颜色、字号、角度、间距和不透明度 | 带水印的扁平化 PDF 或 PNG，可选全部页面或当前页 |
-| [智能打码脱敏](http://127.0.0.1:3000/#redact) | 自动检测中国大陆手机号、18 位身份证号、邮箱、银行卡号和金额。手动补框，切换纯黑、马赛克或高斯模糊。可混合添加多份 PDF 和图片检查隐私 | 单份模式可选页导出。批量模式生成匿名 PDF 或 PNG 副本，多份打包 ZIP，另可下载 TXT 检查报告 |
+| [智能打码脱敏](http://127.0.0.1:3000/#redact) | 混合添加 PDF 和图片，检查元数据，自动检测中国大陆手机号、18 位身份证号、邮箱、银行卡号和金额。可手动补框，切换纯黑、马赛克或高斯模糊 | 单份可选页导出，多份可打包 ZIP。默认用编号命名，另可下载 TXT 检查报告 |
 
 在[历史记录](http://127.0.0.1:3000/#history)中可按文件名搜索、按工具筛选，查看导出时间、体积变化和累计统计。支持单条删除或全部清空。
 
 <a id="privacy-check"></a>
-### 发附件前，检查隐私并批量脱敏
+### 发附件前，检查隐私并打码
 
-1. 在「智能打码脱敏」切换到[隐私检查与批量脱敏](http://127.0.0.1:3000/#privacy)，点「试用示例」。也可直接在单份模式拖入多份 PDF、JPG、PNG 或 WebP。单份编辑与批量检查各自保留，切换时不会复制遮罩。
-2. **看文件列表。** 本地逐份检查，可暂停、继续、追加、移除或重试。PDF 检查作者、标题、XMP、批注或链接、附件、表单或签名等。照片检查常见 EXIF、GPS、设备和附加文本。标签只显示类别，检查不完整时会提示。未检出也可能存在其他信息。
-3. **逐页复核。** 用页码菜单定位，按类别调整整批遮罩，手动补框或移除误判，支持撤销。图文混排时可点「整份 OCR」，重新生成自动遮罩并保留手动画框。核对后标记本文件已复核，跳到下一份。更改批量遮罩设置会重置复核标记。
-4. **核对导出范围。**「脱敏并清理」跳过整份没有遮罩的文件。已选文件内没有遮罩的页仍保留原画面。导出前会提示未复核文件、无打码页和已移除或关闭的自动遮罩。检查失败的文件不会进入结果。**「仅清理元数据」会保留所有可见内容，包括屏幕上看得见的批注，且不会应用任何打码。**
-5. **保存副本和报告。** PDF 逐页重绘成图像版 PDF，失去可搜索文字、链接、交互表单和数字签名。图片输出 PNG。多份副本下载为一个 ZIP，默认按列表编号匿名命名。关闭匿名命名会保留原名中的信息。TXT 检查报告列出页码、类别、数量与复核状态，报告和本模式的历史记录始终只用文件编号。
+[智能打码脱敏](http://127.0.0.1:3000/#redact) 可混合添加 PDF、JPG、PNG 和 WebP。旧书签 `#privacy` 也会打开同一个工作台。点「试用示例」查看一份合同，或点「批量示例」体验三份文件的复核流程。
 
-清理通过重建副本完成，原件保持不变。自动检测可能漏掉姓名、地址、手写文字或其他内容，分享前请打开导出件再核对。批量结果和编辑仅在当前会话中保留。
+| 工作台里的文件 | 如何操作 | 导出结果 |
+| --- | --- | --- |
+| 一份 | 文件列表收起，预览区加宽。点「追加」保留当前编辑，点「更换文件」前请先导出要保留的修改 | 可选 PDF 或 PNG、全部页面或当前页，详见下表 |
+| 两份及以上 | 自动显示文件列表和复核统计。可暂停、继续、追加、移除或重试。移除到只剩一份时，保留该文件的页码、遮罩和撤销记录 | 导出勾选文件的全部页面，PDF 生成 PDF，图片转为 PNG。多份副本打包为 ZIP，仅一份副本时直接下载 |
+
+1. **检查元数据。** PDF 可检查作者、标题、XMP、批注或链接、附件、表单或签名等。照片可检查常见 EXIF、GPS、设备和附加文本。标签只显示类别，检查不完整时会提示。
+2. **逐页复核。** 按类别调整遮罩，手动补框或移除误判。点「整份 OCR」可重新生成自动遮罩并保留手动画框。批量检查时，可标记已复核后跳到下一份。更改遮罩设置会重置复核标记。
+3. **核对导出范围。** 批量导出包含所选文件的全部页面，单份的「当前页」设置暂不生效。「脱敏并清理」会跳过整份没有遮罩的文件，已选文件中没有遮罩的页仍然可见。**「仅清理元数据」不会应用任何打码，页面内容和可见批注都会保留。**
+4. **保存副本和报告。** 默认用编号命名，关闭匿名命名可能暴露原文件名。即使只导出当前页，TXT 检查报告仍覆盖全部页面，按编号列出页码、类别、数量和复核状态，不含原文件名、原文或元数据值。
+
+两种处理方式都会重绘页面。PDF 副本失去可搜索文字、链接、交互表单和数字签名，原件保持不变。自动检测可能漏掉姓名、地址、手写文字等内容，分享前请打开导出件再核对。
 
 ### 水印和单份脱敏怎么导出？
 
@@ -144,7 +150,7 @@ npm start
 | PNG · 全部页面 | 每页一张 PNG，按 `p001`、`p002` 编号打包成 ZIP，单页也会打包 |
 | PNG · 当前页 | 直接下载预览页的 PNG 图片 |
 
-脱敏时，所选范围内至少要有一个遮罩。**导出全部页面会保留未打码页面的原画面**，可以点击提示中的页码跳转复核。即使每页都有遮罩，也请检查是否漏掉敏感内容。
+选择「脱敏并清理」时，所选范围内至少要有一个遮罩。**导出全部页面会保留未打码页面的原画面**，可以点击提示中的页码跳转复核。即使每页都有遮罩，也请检查是否漏掉敏感内容。
 
 ### 怎样核对两份合同？
 
@@ -200,7 +206,7 @@ npm start
 
 - **处理过程**　应用读取本地文件，在浏览器内执行 PDF 渲染、OCR、重编码和打包。识别引擎与语言包随应用提供，处理文件无需云端 API。可以查看 [资源准备脚本](./scripts/assets.mjs)与[本机静态服务](./scripts/serve.mjs)。
 - **离线使用**　便携版内置离线资源，直接从文件打开。生产版在回环地址或 HTTPS 上会尝试缓存应用静态资源，缓存完成后可断网刷新。浏览器可能清理缓存，开发模式不注册离线缓存。
-- **历史记录**　默认在当前浏览器的 IndexedDB 保存工具、时间、输入输出字节数及文件名。「隐私检查与批量脱敏」使用编号代替原名。历史不写入原文件或 OCR 全文。偏好保存在 localStorage。共享设备上，建议先关闭记录并清空已有历史。关闭记录不会自动删除旧记录。
+- **历史记录**　默认在当前浏览器的 IndexedDB 保存工具、时间、输入输出字节数及文件名。从 v1.6.1 起，「智能打码脱敏」新增的历史记录始终以编号代替原名，包括关闭匿名命名时。旧记录和其他工具的记录可能含原文件名。历史不写入原文件或 OCR 全文。偏好保存在 localStorage。共享设备上，建议先关闭记录并清空已有历史。关闭记录不会自动删除旧记录。
 - **节省统计**　按导出记录累加文件数，重复导出会重复计数。OCR 提取 TXT 和文字对比报告不计节省体积。其他工具仅累计每次输出比输入少的字节数，图片打包不计 ZIP 外壳。拆分、删页也会改变统计值。
 
 ### 分享前请检查
@@ -248,7 +254,7 @@ Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwrig
 - [x] 多页合同逐字对比、图片与 PDF 混合对比、画面差异和文字报告导出。
 - [x] 合同重点筛选、逐条复核、整份画面检查和双栏 PDF 报告。
 - [x] 水印与脱敏统一支持单页和整份 PDF、单张 PNG 和按页编号的 PNG 压缩包。
-- [x] 文档隐私检查、元数据清理、批量脱敏与匿名报告。
+- [x] 智能打码脱敏按文件数量自动调整布局，支持隐私检查、元数据清理、批量导出与匿名报告。
 - [ ] 增加更多 OCR 语言包，支持按需选择语言。
 - [ ] 扩展 HEIC、AVIF 等图片格式，优先验证离线处理与色彩保真。
 
@@ -281,7 +287,7 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 2. Extract the ZIP and double-click **`LocalDoc.html`**. Use a recent desktop version of Chrome or Edge. The app, PDF engine and OCR models are bundled, so the very first run can be offline.
 3. Open a tool from Home and select **Try sample**. The app follows your browser language initially. Switch between English and Chinese at the top right without losing edits.
 
-**Try Smart Redaction → Privacy & batch redaction → Try sample.** Select the invoice to see its author and title flags. Check the amount on page 1 and the email address on page 2. Export the ZIP and match the numbered copies to the TXT report.
+**Try Smart Redaction → Batch sample.** Wait for all three files, then select the invoice to see its author and title flags. Check the amount on page 1 and the email address on page 2. Select **Export ZIP**, confirm the scope and match the numbered copies to the TXT report.
 
 No installer, server, Node.js or Docker is required for this edition. Browser storage for local files can vary. Moving the file or changing browsers can affect access to saved preferences and history. Export your work before reloading or closing the page.
 
@@ -323,11 +329,15 @@ Opening `#convert` starts in **Images to PDF**. Existing bookmarks still work. U
 
 ### Checking attachments before sharing
 
-1. In **Smart Redaction**, choose **Privacy & batch redaction** and select **Try sample**. You can also drop multiple PDFs, JPGs, PNGs and WebPs together. Single-file edits and batch edits remain separate.
-2. Check each file for sensitive text and metadata. PDF checks include author, title, XMP, annotations, attachments and forms. Photo checks include common EXIF, GPS and device fields. Flags show categories only. Some fields may go undetected.
-3. Review each page, adjust categories, draw missing masks or remove false positives. **OCR all pages** replaces automatic matches and keeps manual masks. Mark each file as reviewed. Changing batch mask settings clears review marks.
-4. **Redact & clean** skips files with no masks. Unmasked pages in included files stay visible. Review skipped files and omitted masks before confirming. **Metadata only** leaves all visible content exposed, including visible annotations. Failed scans are excluded.
-5. PDF copies are flattened, losing selectable text, links, interactive forms and digital signatures. Images become PNGs. Multiple copies download as a ZIP. Filenames are anonymous by default. The TXT check report and batch history always use file numbers, even if you keep the original names in exports. Open and verify the copies before sharing.
+**Smart Redaction** accepts PDFs, JPGs, PNGs and WebPs together. Both `#redact` and the older `#privacy` bookmark open the same workspace. Choose **Try sample** for one agreement or **Batch sample** for three files.
+
+- **One file** gets a wider preview. Choose **Add more** to keep your edits. Export any changes you want to keep before using **Replace file**. Save the current page or all pages as PDF or PNG.
+- **Two or more files** reveal the review queue and progress totals. Pause, resume, retry or remove files as needed. Returning to one file keeps its page, masks and undo history. Batch export includes every page of each selected file. PDFs stay PDFs and images become PNGs. Multiple copies download in a ZIP. A single copy downloads directly.
+
+1. Check sensitive text and metadata. PDF checks include author, title, XMP, annotations, attachments and forms. Photo checks include common EXIF, GPS and device fields. Flags show categories only. Some fields may go undetected.
+2. Review each page, adjust categories, draw missing masks or remove false positives. **OCR all pages** replaces automatic matches and keeps manual masks. Mark each file as reviewed. Changing mask settings clears review marks.
+3. Batch export temporarily ignores the single-file **Current page** setting. **Redact & clean** skips files with no masks. Unmasked pages within selected files stay visible. **Metadata only** leaves all visible content exposed, including visible annotations.
+4. Both options flatten PDF copies, removing selectable text, links, interactive forms and digital signatures. Originals stay unchanged. Copies use numbered filenames by default. The TXT report covers all pages even when you export just one. It lists categories, counts and review status without original filenames, source text or metadata values. Check exported copies before sharing.
 
 ### Other export options
 
@@ -346,11 +356,11 @@ Only one PDF left? It downloads directly. ZIP entries use the original names whe
 
 Review marks last for the current comparison only. Export before changing files or recognition settings, reloading or closing the page. Matching extracted text alone cannot establish that two documents are identical.
 
-In **History**, search and delete local entries or disable future logging in **Settings**. Browser storage contains file names (numbers for batch privacy checks), tool names, timestamps and byte counts. It excludes the original files and OCR text.
+In **History**, search and delete local entries or disable future logging in **Settings**. Browser storage contains filenames, tool names, timestamps and byte counts. Starting with v1.6.1, new Smart Redaction entries always use numbers, even if you keep original names in exports. Older records and other tools may contain original filenames. History excludes the original files and OCR text.
 
 Drop files on Home to see compatible tools, or use **Ctrl / ⌘ + K** to search. Size limits apply per image or PDF before ZIP packaging (1 KB = 1,024 bytes). JPG and WebP may be resized. PNG preserves dimensions, and oversized images are excluded. Review image quality before sharing.
 
-**Check every page before sharing.** A watermark does not conceal private information. Detection can miss sensitive fields. All three redaction styles overwrite the selected pixels before adding any texture. Exported PDFs are flattened, with no original text layer or annotations. Redaction requires at least one mask in the selected range. When exporting all pages, pages without masks remain visible. Use the page link in the warning to review them.
+**Check every page before sharing.** A watermark does not conceal private information. Detection can miss sensitive fields. All three redaction styles overwrite the selected pixels before adding any texture. With one file, **Redact & clean** requires at least one mask in the selected range. When exporting all pages, pages without masks remain visible. Use the page link in the warning to review them.
 
 All processing assets ship with the application. The local server works without internet access once dependencies are installed. Production builds also cache static assets for offline reloads on localhost or HTTPS when browser storage permits. Refreshing discards unsaved edits.
 

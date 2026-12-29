@@ -23,8 +23,8 @@ function syncLanguage() {
   document.documentElement.lang = t('zh-CN', 'en')
   const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')
   if (description) description.content = t(
-    'LocalDoc 免费开源离线工具箱。批量检查 PDF 和图片中的敏感信息与元数据，复核后导出脱敏副本。逐字对比多页合同，支持水印、合并拆分、图片与 PDF 互转、批量压缩和中英文 OCR。文件不上传。',
-    'Check PDFs and images for sensitive data and metadata, redact files in batches and compare contracts offline. Watermark, merge, split, convert, compress and run OCR. No uploads.',
+    'LocalDoc 免费开源离线工具箱。为 PDF 和图片智能打码，自动切换单份预览与批量复核，保留已有编辑。支持元数据清理、合同逐字对比、合并拆分、互转、压缩、水印和中英文 OCR。文件不上传。',
+    'Redact a single PDF or image, then add more files without losing your edits. Remove metadata, compare contracts, merge, split, convert, compress, watermark and run OCR offline. No uploads.',
   )
 }
 syncLanguage()

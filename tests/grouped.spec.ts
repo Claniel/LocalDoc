@@ -32,7 +32,7 @@ test('首页混选时推荐对比和批量检查，两份 PDF 也允许合并或
   await drop(page, 'mixed')
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('group').getByRole('button')).toHaveCount(2)
-  await expect(dialog.getByText(/隐私检查与批量脱敏/)).toBeVisible()
+  await expect(dialog.getByText('智能打码脱敏',{exact:true})).toHaveCount(1)
   await expect(dialog.getByText('图片与 PDF 对比',{exact:true})).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)

@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { FilePlus2, LoaderCircle, PlayCircle } from 'lucide-react'
+import { FilePlus2, Files, LoaderCircle, PlayCircle } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { AppShell, type Tab, type Theme } from '@/components/AppShell'
 import { DropZone } from '@/components/DropZone'
@@ -14,14 +14,13 @@ import { getPreference, setPreference, toolKeys, useHistory, type Tool } from '@
 
 const PdfTool = lazy(()=>import('@/features/pdf/PdfTool'))
 const CompareTool = lazy(()=>import('@/features/compare/CompareTool'))
+const PrivacyTool = lazy(()=>import('@/features/privacy/PrivacyTool'))
 const tools = {
   pdf: PdfTool, compress: PdfTool,
   toPdf: lazy(()=>import('@/features/convert/ImagesToPdf')),
   toImages: lazy(()=>import('@/features/convert/PdfToImages')),
   watermark: lazy(()=>import('@/features/watermark/WatermarkTool')),
   ocr: lazy(()=>import('@/features/ocr/OcrTool')),
-  redact: lazy(()=>import('@/features/redact/RedactTool')),
-  privacy: lazy(()=>import('@/features/privacy/PrivacyTool')),
   images: lazy(()=>import('@/features/images/ImageTool')),
 }
 function perTool<T>(create:()=>T) {
@@ -33,6 +32,7 @@ type Replacement = { tool: Exclude<Tool,'compare'>; incoming: File[] }
 const tabFromHash = (): Route => {
   const key = location.hash.slice(1)
   if(key==='convert') return 'toPdf'
+  if(key==='privacy') return 'redact'
   return toolKeys.includes(key as Tool) || key==='history' ? key as Route : 'home'
 }
 
@@ -82,20 +82,33 @@ export default function App() {
   const [prefersDark,prefer] = useState(()=>matchMedia('(prefers-color-scheme: dark)').matches)
   const dark = theme === 'dark' || (theme==='system' && prefersDark)
   const input = useRef<HTMLInputElement>(null)
-  const compareSlot = useRef<0|1>(undefined)
+  const pickTarget = useRef<0|1|'replace'>(undefined)
+  const [redactionSession,newSession] = useState(0)
   const [rightOnly,setRightOnly] = useState(false)
   const {entries,count,saved,available} = useHistory()
   const isHistory = tab==='history'
   const isHome = tab==='home'
   const section = isHistory||isHome ? tab : sectionFor(tab)
-  const grouped = section==='convert'||section==='compress'||section==='redact'
+  const grouped = section==='convert'||section==='compress'
   const active = recency.filter(key=>files[key].length>0)
   const recentModes = useMemo(()=>Array.from(new Set([...recency,...entries.map(entry=>entry.tool)])),[recency,entries])
   const visit = (key:Tool)=>touch(previous=>[key,...previous.filter(item=>item!==key)])
   const busy = !isHistory && !isHome && files[tab].length > 0
-  const choose = ()=>{compareSlot.current=undefined;input.current?.click()}
-  function chooseSide(slot:0|1) {
-    compareSlot.current=slot
+  const choose = ()=>chooseTarget()
+  function chooseTarget(target?:0|1|'replace') {
+    pickTarget.current=target
+    if (target==='replace' && input.current) {
+      const picker=input.current
+      picker.multiple=false
+      const restore=(event:Event)=>{
+        if (event.type==='cancel') pickTarget.current=undefined
+        picker.multiple=true
+        picker.removeEventListener('change',restore)
+        picker.removeEventListener('cancel',restore)
+      }
+      picker.addEventListener('change',restore)
+      picker.addEventListener('cancel',restore)
+    }
     input.current?.click()
   }
   function navigate() {
@@ -150,12 +163,19 @@ export default function App() {
     return ()=>window.removeEventListener('keydown',onKey)
   },[section,isHistory,locale])
 
-  function importFiles(incoming:File[],slot?:0|1) {
+  function importFiles(incoming:File[],slot?:0|1|'replace') {
     if(isHistory) return toast.info(t('请先选择要使用的工具','Select a tool first.'))
+    if(slot==='replace') {
+      if(tab!=='redact'||files.redact.length!==1||edited.current.redact) return
+      if(incoming.length!==1||!accepts('redact',incoming[0])) {
+        return toast.error(t('请选择一份有效的 PDF 或图片进行替换。','Choose one PDF or image to replace this file.'))
+      }
+      return confirmReplace({tool:'redact',incoming})
+    }
     if(tab==='compare') return add(tab,incoming,slot)
     if(!grouped) return add(tab,incoming)
     const supported = incoming.filter(file=>accepts('home',file))
-    const mode = tab==='privacy' ? 'privacy' : modeForFiles(section,supported)
+    const mode = modeForFiles(section,supported)
     if(!mode) return toast.error(t('请分开添加 PDF 和图片。','Add PDFs and images separately.'))
     if(add(mode,incoming))go(mode)
   }
@@ -166,8 +186,8 @@ export default function App() {
       toast.error(t('文件为空或格式不支持，请重新选择','Choose a nonempty file in a supported format.'))
       return false
     }
-    if(key==='privacy' && edited.current.privacy){
-      toast.info(t('请等待当前批次导出完成或取消导出。','Finish or cancel the current export before adding files.'))
+    if(key==='redact' && edited.current.redact){
+      toast.info(t('请等待导出完成或取消导出。','Finish or cancel the current export before adding files.'))
       return false
     }
     if(key==='compare'){
@@ -216,11 +236,12 @@ export default function App() {
     setRightOnly(!left && !!right)
     setFiles(prev=>({...prev,compare:[left,right].filter((f):f is File=>!!f)}))
   }
-  function loadFiles(key:Tool,accepted:File[]){
+  function loadFiles(key:Tool,accepted:File[],replace=false){
     visit(key)
     edited.current[key]=false
     revision.current[key]++
-    setFiles(current=>({...current,[key]:toolbox[key].input.multiple?[...current[key],...accepted]:accepted}))
+    if(replace && key==='redact') newSession(id=>id+1)
+    setFiles(current=>({...current,[key]:!replace&&toolbox[key].input.multiple?[...current[key],...accepted]:accepted}))
   }
   function clear(key:Tool) {
     edited.current[key]=false
@@ -228,12 +249,12 @@ export default function App() {
     setFiles(current=>({...current,[key]:[]}))
     window.scrollTo(0,0)
   }
-  async function tryExample(key:Tool) {
+  async function tryExample(key:Tool,batch=false) {
     const start = revision.current[key]
     load(true)
     try {
       const {makeExample} = await import('@/lib/examples')
-      const sample = await makeExample(key)
+      const sample = await makeExample(key,batch)
       if (revision.current[key] === start) add(key, sample)
     } catch { toast.error(t('示例文件生成失败，请重新尝试','Could not generate the sample. Please try again.')) }
     finally {load(false)}
@@ -256,20 +277,21 @@ export default function App() {
           <p>{isHistory ? (count ? t('已为您本地安全处理 '+count+' 个文件，节省 '+formatBytes(saved)+' 空间。', count+(count===1?' file':' files')+' processed locally · '+formatBytes(saved)+' saved.') : t('仅保留此浏览器的处理记录，不保存原始文件。','History stays in this browser. Original files are never stored here.')) : grouped ? sectionShort(section) : toolbox[tab].description}</p>
         </div>
         {isHistory ? !!entries.length && <ClearHistory/> : !busy &&
-          <Button variant="outline" className="try-button" disabled={example} onClick={()=>void tryExample(tab)}>
-            {example?<LoaderCircle className="animate-spin"/>:<PlayCircle className="size-[17px]"/>}{t('试用示例','Try sample')}
-          </Button>}
+          <span className={tab==='redact'?'redaction-samples':undefined}>
+            <Button variant="outline" className="try-button" disabled={example} onClick={()=>void tryExample(tab)}>
+              {example?<LoaderCircle className="animate-spin"/>:<PlayCircle className="size-[17px]"/>}{t('试用示例','Try sample')}
+            </Button>
+            {tab==='redact'&&<Button variant="outline" className="try-button" disabled={example} onClick={()=>void tryExample(tab,true)}>
+              <Files className="size-[17px]"/>{t('批量示例','Batch sample')}
+            </Button>}
+          </span>}
       </div>}
       {grouped&&!isHome&&!isHistory&&<ModeSwitch mode={tab} active={active} go={go}/>}
-      {tab==='privacy'&&!busy&&files.redact.length>0&&<div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <Button size="sm" variant="outline" onClick={()=>add('privacy',files.redact)}>{t('检查单份脱敏中的原件','Check original from Single file')}</Button>
-        {t('独立检查原件，不带入或更改单份编辑。','Checks the original separately. Single-file edits stay in place.')}
-      </div>}
       {!isHistory && <input type="file" className="hidden" ref={input} aria-label={t('添加本地文件','Add local files')} multiple={grouped||isHome||toolbox[tab].input.multiple} accept={grouped||isHome?allTypes:toolbox[tab].input.accept}
         onChange={e=>{
           const selected=Array.from(e.target.files??[])
-          const slot=compareSlot.current
-          compareSlot.current=undefined
+          const slot=pickTarget.current
+          pickTarget.current=undefined
           e.target.value=''
           if(selected.length)importFiles(selected,slot)
         }}/>}
@@ -279,7 +301,16 @@ export default function App() {
           <Suspense fallback={<LoaderCircle className="mx-auto my-20 animate-spin"/>}>
             <CompareTool left={rightOnly?undefined:files.compare[0]} right={files.compare[rightOnly?0:1]}
               onEdited={value=>{edited.current.compare=value}}
-              {...{choose,chooseSide,setPair,dragging}}/>
+              chooseSide={chooseTarget} {...{choose,setPair,dragging}}/>
+          </Suspense>
+        </ToolBoundary>
+      </div>}
+      {files.redact.length>0&&<div hidden={tab!=='redact'}>
+        <ToolBoundary key={redactionSession} reset={()=>clear('redact')}>
+          <Suspense fallback={<LoaderCircle className="mx-auto my-20 animate-spin"/>}>
+            <PrivacyTool files={files.redact} onAdd={choose} onReplace={()=>chooseTarget('replace')}
+              onReset={()=>clear('redact')} onEdited={value=>{edited.current.redact=value}}
+              onRemove={index=>setFiles(current=>({...current,redact:current.redact.filter((_,i)=>i!==index)}))}/>
           </Suspense>
         </ToolBoundary>
       </div>}
@@ -302,7 +333,7 @@ export default function App() {
             <Button onClick={()=>{
               if(!replacement)return
               if(replacement.tool==='compare') loadPair(replacement.left,replacement.right)
-              else loadFiles(replacement.tool,replacement.incoming)
+              else loadFiles(replacement.tool,replacement.incoming,true)
               go(replacement.tool)
               confirmReplace(undefined)
             }}>{discardReview ? t('清除标记并继续','Discard and continue') : t('确认替换','Replace file')}</Button>
@@ -310,20 +341,19 @@ export default function App() {
         </DialogContent>
       </Dialog>
       {toolKeys.map(key=>{
-        if(key==='compare'||!files[key].length) return null
+        if(key==='compare'||key==='redact'||!files[key].length) return null
         const View = tools[key]
         const reset = ()=>clear(key)
         return <div key={toolbox[key].input.multiple?key:key+revision.current[key]} hidden={key!==tab}>
           <ToolBoundary reset={reset}>
             <Suspense fallback={<p className="flex items-center justify-center gap-2 py-28 text-muted-foreground"><LoaderCircle className="animate-spin"/>{t('正在打开工具…','Opening tool…')}</p>}>
               <View files={files[key]} onAdd={choose} onReset={reset} initialTarget={key==='compress'}
-                onRemove={(index:number)=>setFiles(current=>({...current,[key]:current[key].filter((_,i)=>i!==index)}))}
                 onEdited={(value:boolean)=>{edited.current[key]=value}}/>
             </Suspense>
           </ToolBoundary>
         </div>
       })}
-      {dragging&&busy&&tab!=='compare'&&<div className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary bg-card/90 p-4 text-center text-xl font-semibold text-primary"><FilePlus2/>{tab==='redact'?t('单份替换，多份进入批量检查','Replace one file or check several in a batch'):grouped&&tab!=='privacy'?t('松开后按文件类型切换模式','Drop to select a mode by file type'):!toolbox[tab].input.multiple?t('松开以更换文件','Drop to replace file'):t('松开以添加文件','Drop to add files')}</div>}
+      {dragging&&busy&&tab!=='compare'&&<div className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary bg-card/90 p-4 text-center text-xl font-semibold text-primary"><FilePlus2/>{grouped?t('松开后按文件类型切换模式','Drop to select a mode by file type'):!toolbox[tab].input.multiple?t('松开以更换文件','Drop to replace file'):t('松开以添加文件','Drop to add files')}</div>}
     </AppShell>
     <Toaster key={locale} position="bottom-center" theme={dark?'dark':'light'} richColors closeButton containerAriaLabel={t('通知','Notifications')} toastOptions={{closeButtonAriaLabel:t('关闭通知','Dismiss notification')}}/>
   </div>

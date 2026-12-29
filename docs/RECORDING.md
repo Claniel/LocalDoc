@@ -8,7 +8,9 @@
 2. 用导出的 GIF 覆盖 `docs/demo.gif`。若使用静态截图，保存为 `docs/demo.png`，把根目录 README 里的 `./docs/demo.gif` 改成 `./docs/demo.png`。
 3. 在 Markdown 预览中确认文字清晰、图片可见。原始录屏放在 `docs/raw/`，该目录已排除在 Git 和源码发布包之外。只提交检查过的公开成片。
 
-**批量隐私检查截图**　打开[隐私检查与批量脱敏](http://127.0.0.1:3000/#privacy)，点击「试用示例」。等 3 份检查完成，标记第一份已复核，跳到付款通知。确保元数据标签、金额遮罩及导出 ZIP 按钮可见。用截图替换 `docs/demo-privacy.png`。
+**批量隐私检查截图**　在[智能打码脱敏](http://127.0.0.1:3000/#redact)空白工作台点「批量示例」。等 3 份检查完成，标记第一份已复核，跳到付款通知。确保文件列表、元数据标签、金额遮罩及「导出 ZIP」可见。用截图替换 `docs/demo-privacy.png`。
+
+**展示自动布局**　选中付款通知后翻到第 2 页，再移除另外两份示例。录下列表收起、预览加宽的过程，保留当前页和邮箱遮罩入镜。点「适应整页」，展开「导出格式」展示四个选项。
 
 ## 自动生成
 
@@ -22,8 +24,10 @@ npm run demo
 
 ## English
 
-Open the portable HTML or [Smart Redaction](http://127.0.0.1:3000/#redact) in a clean browser window. Switch to **English** in the top right, then click **Try sample**. Use only fictional data. Show the detected boxes, switch styles, draw a box and export. Hide notifications and personal file names. The English screenshot in `docs/demo-en.png` uses the sample agreement at 75% preview zoom.
+Open the portable HTML or [Smart Redaction](http://127.0.0.1:3000/#redact) in a clean browser window. Switch to **English** in the top right, then click **Try sample**. Use only fictional data. Show the detected boxes, switch styles, draw a box and export. Hide notifications and personal file names. The English screenshot in `docs/demo-en.png` uses **Fit page** to show the full sample agreement.
 
-For `docs/demo-privacy.png`, open **Privacy & batch redaction**, select **Try sample**, wait for all three files and mark the first one as reviewed. Select the invoice and capture its metadata tags, redacted amount and ZIP export button.
+For `docs/demo-privacy.png`, open an empty **Smart Redaction** workspace and choose **Batch sample**. Wait for all three files and mark the first one as reviewed. Select the invoice and capture the file list, metadata tags, redacted amount and **Export ZIP** button.
+
+To show the layout adapting, open page 2 of the invoice and remove the other two samples. Capture the wider preview and the masked email on the same page. Choose **Fit page**, then expand **Export format** to show the four options.
 
 Replace `docs/demo.gif`, or save `docs/demo.png` and update the [README](../README.md) image path. Preview the result before committing. Keep raw captures under `docs/raw/`, excluded from Git and the source ZIP. The commands above regenerate the GIF from six test screenshots and refresh the English, contract comparison and privacy screenshots. **Back up any custom images first.**
