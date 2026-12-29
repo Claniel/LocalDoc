@@ -54,3 +54,11 @@ describe('IndexedDB metadata only',()=>{
     expect(formatBytes(48.5*1024*1024)).toBe('48.5 MB')
   })
 })
+
+it('promotes a rounded size only when it reaches the next unit', () => {
+  expect(formatBytes(1048575)).toBe('1 MB')
+  expect(formatBytes(1048000)).toBe('1023.4 KB')
+  expect(formatBytes(1048575, 4)).toBe('1023.999 KB')
+  expect(formatBytes(1024 ** 3 - 1)).toBe('1 GB')
+  expect(formatBytes(1024 ** 5)).toBe('1024 TB')
+})
