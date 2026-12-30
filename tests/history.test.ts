@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { readTasks, recordTask, removeTask, setPreference, summarize } from '../src/lib/history'
+import { historyCsv, readTasks, recordTask, removeTask, setPreference, summarize } from '../src/lib/history'
 import { formatBytes } from '../src/lib/files'
 
 const store = new Map<string,string>()
@@ -53,6 +53,23 @@ describe('IndexedDB metadata only',()=>{
     expect(formatBytes(0)).toBe('0 B')
     expect(formatBytes(48.5*1024*1024)).toBe('48.5 MB')
   })
+})
+
+it('exports one anonymous CSV row per entry in the given order', () => {
+  const created = Date.UTC(2026, 11, 30, 7, 5, 9)
+  const extra = {query: '私密搜索', path: '/home/alice'}
+  expect(historyCsv([
+    {...example, ...extra, names: ['=HYPERLINK("x").png', 'a,b.jpg'], created, id: 2},
+    {...example, tool: 'ocr', names: ['scan.pdf'], created: created - 86_400_000, id: 1},
+    {...example, names: ['larger.png'], outputBytes: 3000, created: 0, id: 3},
+  ])).toBe([
+    'time_utc,tool,files,input_bytes,output_bytes,saved_bytes',
+    '2026-12-30 07:05:09,images,2,2000,800,1200',
+    '2026-12-29 07:05:09,ocr,1,2000,800,0',
+    '1970-01-01 00:00:00,images,1,2000,3000,0',
+    '',
+  ].join('\r\n'))
+  expect(historyCsv([])).toBe('time_utc,tool,files,input_bytes,output_bytes,saved_bytes\r\n')
 })
 
 it('promotes a rounded size only when it reaches the next unit', () => {

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Clock3, Search, Trash2, X } from 'lucide-react'
-import { titles, type Entry, type Tool, removeTask, savedBytes } from '@/lib/history'
+import { Clock3, Download, Search, Trash2, X } from 'lucide-react'
+import { titles, type Entry, type Tool, historyCsv, removeTask, savedBytes } from '@/lib/history'
 import { sections, sectionFor, sectionTitle, toolIcons as icons } from '@/components/tools'
-import { formatBytes } from '@/lib/files'
+import { downloadBlob, formatBytes } from '@/lib/files'
 import { useI18n } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -36,6 +36,7 @@ export function History({entries, available, go}: {entries: Entry[];available: b
   const [filter,setFilter] = useState('')
   const searchLabel = t('搜索文件名', 'Search by file name')
   const filtered = entries.filter(e => (!filter || sectionFor(e.tool) === filter) && e.names.some(name=>name.toLowerCase().includes(query.trim().toLowerCase())))
+  const exportCsv = () => downloadBlob(new Blob(['\uFEFF', historyCsv(filtered)], {type:'text/csv;charset=utf-8'}), 'LocalDoc-history.csv')
   return <section className="rounded-2xl border bg-card shadow-xs">
     <div className="flex flex-wrap gap-3 p-4 md:p-5">
       <label className="flex h-10 min-w-36 flex-1 items-center gap-2 rounded-lg border px-3 text-muted-foreground focus-within:border-primary">
@@ -45,6 +46,7 @@ export function History({entries, available, go}: {entries: Entry[];available: b
         <option value="">{t('全部工具', 'All tools')}</option>
         {sections.map(key=><option value={key} key={key}>{sectionTitle(key)}</option>)}
       </select>
+      <Button variant="outline" disabled={!filtered.length} title={t('导出当前列表，不含文件名', 'Export this list without file names')} onClick={exportCsv}><Download/>{t('导出 CSV', 'Export CSV')}</Button>
     </div>
     {!filtered.length && <div className="flex min-h-72 flex-col items-center justify-center gap-3 border-t p-6 text-center">
       <Clock3 className="mb-1 size-10 text-muted-foreground/60"/>
