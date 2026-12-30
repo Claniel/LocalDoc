@@ -112,3 +112,80 @@ test('无损 PNG 保留透明像素，JPG 转换填白，单个失败可移除�
   await picker.setInputFiles(picture(2))
   await expect(page.getByText('已处理 2 / 2')).toBeVisible()
 })
+
+// A noisy photo at the lowest quality: the file is small, the dimensions are not.
+async function photo(page: Page, name: string, width: number, height: number, orientation = 1) {
+  const data = await page.evaluate(async ({ width, height }) => {
+    const canvas = new OffscreenCanvas(width, height)
+    const ctx = canvas.getContext('2d')!
+    const pixels = ctx.createImageData(width, height)
+    let seed = 1
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      seed = seed * 16807 % 2147483647
+      pixels.data.set([seed % 256, seed % 256, seed % 256, 255], i)
+    }
+    ctx.putImageData(pixels, 0, 0)
+    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.01 })
+    return Array.from(new Uint8Array(await blob.arrayBuffer()))
+  }, { width, height })
+  const jpg = Buffer.from(data)
+  // APP1 segment with one EXIF tag: 0x0112, orientation.
+  const exif = Buffer.from('ffe1002245786966000049492a0008000000010012010300010000000100000000000000', 'hex')
+  exif[28] = orientation
+  return { name, mimeType: 'image/jpeg', buffer: Buffer.concat([jpg.subarray(0, 2), exif, jpg.subarray(2)]) }
+}
+
+test('长边上限等比缩小 JPG 和 WebP，小图、PNG 和指定大小不受影响', async ({ page }) => {
+  await page.goto('/#images')
+  const inputs = [
+    await photo(page, '横图.jpg', 3000, 1500),
+    await photo(page, '竖图.jpg', 3000, 1500, 6),
+    await photo(page, '小图.jpg', 640, 480),
+  ]
+  await page.locator('input[type=file]').setInputFiles(inputs)
+  const zip = page.getByRole('button', { name: '打包下载 ZIP' })
+  const limit = page.getByRole('combobox', { name: '长边上限' })
+  const preview = page.getByRole('region', { name: '画质对比预览' })
+  async function sizes(extension: string, mime: string) {
+    await expect(zip).toBeEnabled({ timeout: 60_000 })
+    const entries = unzipSync((await download(page, zip)).data)
+    const result = []
+    for (const name of ['横图', '竖图', '小图']) {
+      const { width, height } = await inspectPixels(page, entries[name + extension], mime)
+      result.push([width, height])
+    }
+    return { entries, result }
+  }
+
+  await page.getByRole('button', { name: 'JPG', exact: true }).click()
+  await expect(limit).toHaveValue('0')
+  await page.getByRole('slider', { name: '画质', exact: true }).press('End')
+  const original = [[3000, 1500], [1500, 3000], [640, 480]]
+  const limited = [[1280, 640], [640, 1280], [640, 480]]
+  const untouched = await sizes('.jpg', 'image/jpeg')
+  expect(untouched.result).toEqual(original)
+  expect(Buffer.from(untouched.entries['横图.jpg']).equals(inputs[0].buffer)).toBe(true)
+
+  // The resized file is larger than this original, which must not be reused.
+  await limit.selectOption('1280')
+  const jpg = await sizes('.jpg', 'image/jpeg')
+  expect(jpg.result).toEqual(limited)
+  expect(jpg.entries['横图.jpg'].length).toBeGreaterThan(inputs[0].buffer.length)
+  expect(Buffer.from(jpg.entries['小图.jpg']).equals(inputs[2].buffer)).toBe(true)
+  await expect(preview).toContainText('已缩小1280 × 640')
+  const processed = page.getByRole('img', { name: '处理后', exact: true })
+  expect(await processed.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([1280, 640])
+
+  await page.getByRole('button', { name: 'WebP', exact: true }).click()
+  expect((await sizes('.webp', 'image/webp')).result).toEqual(limited)
+
+  await page.getByRole('button', { name: 'PNG', exact: true }).click()
+  await expect(limit).toBeHidden()
+  await expect(preview).toContainText('3000 × 1500', { timeout: 60_000 })
+
+  await page.getByRole('button', { name: 'JPG', exact: true }).click()
+  await page.getByRole('switch', { name: '指定大小' }).click()
+  await page.getByRole('button', { name: '2 MB', exact: true }).click()
+  await expect(limit).toBeHidden()
+  expect((await sizes('.jpg', 'image/jpeg')).result).toEqual(original)
+})
