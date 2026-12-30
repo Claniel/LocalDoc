@@ -55,6 +55,89 @@ test('OCR 优先保留 PDF 文字，逐页编辑、切换语言并按页序复�
   expect(saved).not.toMatch(/First line|第二页校对结果/)
 })
 
+test('multi-page OCR totals use current Unicode text and reset after a rescan', async ({ page, context }) => {
+  const pdf = await PDFDocument.create()
+  pdf.addPage().drawText('AB', {x:60,y:600})
+  pdf.addPage().drawText('CD', {x:60,y:600})
+  await page.goto('/#ocr')
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+  await context.setOffline(true)
+  await page.reload()
+  await page.locator('input[type="file"]').setInputFiles({
+    name:'sample.pdf', mimeType:'application/pdf', buffer:Buffer.from(await pdf.save()),
+  })
+  const field = page.getByRole('textbox', {name:'提取的文字'})
+  const total = (text: string) => page.getByText(text, {exact:true})
+  await expect(field).toHaveValue('AB')
+  await expect(total('合计：4 个字符')).toBeVisible()
+  await page.getByRole('button', {name:'下一页'}).click()
+  await expect(field).toHaveValue('CD')
+  await field.fill('文😀')
+  await expect(total('本页：2 个字符')).toBeVisible()
+  await expect(total('合计：4 个字符')).toBeVisible()
+  await page.getByRole('button', {name:'上一页'}).click()
+  await field.fill('B')
+  await expect(total('本页：1 个字符')).toBeVisible()
+  await expect(total('合计：3 个字符')).toBeVisible()
+  await page.getByRole('button', {name:'下一页'}).click()
+  await expect(field).toHaveValue('文😀')
+  await expect(total('合计：3 个字符')).toBeVisible()
+
+  await page.locator('.language-switch').click()
+  await expect(total('Page: 2 characters')).toBeVisible()
+  await expect(total('Total: 3 characters')).toBeVisible()
+  await page.setViewportSize({width:320,height:720})
+  await expect(total('Total: 3 characters')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+
+  await page.getByRole('button', {name:'Scan again'}).click()
+  await page.getByRole('button', {name:'Replace and scan'}).click()
+  await expect(page.getByRole('textbox', {name:'Extracted text'})).toHaveValue('CD')
+  await expect(total('Total: 4 characters')).toBeVisible()
+  await page.getByRole('button', {name:'Previous page'}).click()
+  await expect(page.getByRole('textbox', {name:'Extracted text'})).toHaveValue('AB')
+  await expect(total('Total: 4 characters')).toBeVisible()
+})
+
+test.describe('an incomplete multi-page scan', () => {
+  test.use({serviceWorkers:'block'})
+
+  test('shows a partial total for processed pages even if an earlier page is pending', async ({ page }) => {
+    const pdf = await PDFDocument.create()
+    pdf.addPage()
+    pdf.addPage().drawText('AB', {x:60,y:600})
+    // Hold the OCR worker request so the later page's PDF text is processed
+    // while the empty first page is still waiting for OCR.
+    let release!: () => void
+    const paused = new Promise<void>(resolve => { release = resolve })
+    await page.route('**/ocr/worker.min.js', async route => {
+      await paused
+      await route.continue()
+    })
+    try {
+      await page.goto('/#ocr')
+      await page.locator('input[type="file"]').setInputFiles({
+        name:'sample.pdf', mimeType:'application/pdf', buffer:Buffer.from(await pdf.save()),
+      })
+      const field = page.getByRole('textbox', {name:'提取的文字'})
+      const total = (text: string) => page.getByText(text, {exact:true})
+      await expect(total('部分合计：2 个字符（已处理 1/2 页）')).toBeVisible()
+      await expect(field).not.toBeEditable()
+      await page.getByRole('button', {name:'下一页'}).click()
+      await expect(field).toHaveValue('AB')
+      await field.fill('文😀C')
+      await expect(total('部分合计：3 个字符（已处理 1/2 页）')).toBeVisible()
+      await page.locator('.language-switch').click()
+      await expect(total('Partial total: 3 characters (1/2 pages processed)')).toBeVisible()
+      await page.getByRole('button', {name:'Stop scan'}).click()
+      await expect(page.getByRole('alert')).toContainText('Scan stopped.')
+      await expect(total('Partial total: 3 characters (1/2 pages processed)')).toBeVisible()
+    } finally {
+      release()
+    }
+  })
+})
+
 test('损坏文件可重新选择，断网 OCR 真正读取图片并支持手动复制', async ({ page, context }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {value:undefined}))
   await page.goto('/#ocr')
@@ -70,6 +153,8 @@ test('损坏文件可重新选择，断网 OCR 真正读取图片并支持手动
   const field = page.getByRole('textbox',{name:'提取的文字'})
   await expect(field).toHaveValue(/13800138000/, {timeout:45_000})
   await field.fill('手动校对')
+  await expect(page.getByText('4 个字符', {exact:true})).toBeVisible()
+  await expect(page.getByText(/合计：/)).toHaveCount(0)
   await page.getByRole('button',{name:'复制文字'}).click()
   await expect(page.getByRole('textbox',{name:'待复制文字'})).toHaveValue('手动校对')
   await page.keyboard.press('Escape')
