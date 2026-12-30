@@ -104,7 +104,7 @@ for (const [name, data] of Object.entries(web)) {
 }
 // Keep private recordings and outtakes out of the public source archive.
 const demoFiles = readdirSync('docs').filter(name => /^demo\.(gif|png)$/.test(name)).map(name => 'docs/'+name)
-collect(source,['src/','tests/','docs/RECORDING.md',...demoFiles,'scripts/','public/favicon.svg','src-tauri/capabilities/','src-tauri/icons/','src-tauri/src/',
+collect(source,['src/','tests/','docs/RECORDING.md','docs/FAQ.md',...demoFiles,'scripts/','public/favicon.svg','src-tauri/capabilities/','src-tauri/icons/','src-tauri/src/',
   'src-tauri/Cargo.toml','src-tauri/build.rs','src-tauri/tauri.conf.json','.dockerignore','.gitignore','.gitattributes','index.html','Dockerfile','nginx.conf',
   'package.json','package-lock.json','vite.config.ts','tsconfig.json','playwright.config.ts','components.json','README.md','LICENSE',
   'docs/demo-en.png','docs/demo-compare.png','docs/demo-privacy.png','docs/demo-compression.png','docs/RELEASE.md','.github/workflows/release.yml',

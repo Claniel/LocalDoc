@@ -54,6 +54,8 @@
 2. 将 ZIP 解压到自己的文件夹，双击 **`LocalDoc.html`**。如果默认打开了文本编辑器，右键选择新版桌面 Chrome 或 Edge。
 3. 右上角可以切换 **English / 中文**。在首页选一个工具，点击「试用示例」。第一次打开就能离线操作，无需安装 Node.js 或 Docker。
 
+遇到选错 ZIP、HTML 没有用浏览器打开、刷新前保存或 OCR 漏字复核的问题，见[离线便携版常见问题](./docs/FAQ.md#zh)。
+
 **第一次试用**　打开「智能打码脱敏」→「批量示例」。等三份文件检查完成，选中付款通知，查看作者和标题标签，复核第一页的金额和第二页的邮箱。点「导出 ZIP」，核对范围后确认导出，再下载 TXT 检查报告，对照文件编号查看结果。
 
 便携版将应用、字体、PDF 引擎和中英文 OCR 数据放在同一个 HTML 文件内。无需开启本地服务或修改浏览器的安全选项。**导出后再刷新或关闭**。部分浏览器对本地文件的存储有限制，移动 HTML、换浏览器或清理数据后可能看不到旧历史和语言偏好。
@@ -333,6 +335,8 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 1. Download **LocalDoc-Portable.zip** from the [latest release](https://github.com/liuguowei4/LocalDoc/releases/latest). GitHub’s source archives are for developers.
 2. Extract the ZIP and double-click **`LocalDoc.html`**. Use a recent desktop version of Chrome or Edge. The app, PDF engine and OCR models are bundled, so the very first run can be offline.
 3. Open a tool from Home and select **Try sample**. The app follows your browser language initially. Switch between English and Chinese at the top right without losing edits.
+
+Picked the wrong ZIP, the HTML opened in a text editor, or unsure how to save before reloading or review OCR misses? See the [portable edition FAQ](./docs/FAQ.md#english).
 
 **Try Smart Redaction → Batch sample.** Wait for all three files, then select the invoice to see its author and title flags. Check the amount on page 1 and the email address on page 2. Select **Export ZIP**, confirm the scope and match the numbered copies to the TXT report.
 
