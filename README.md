@@ -5,20 +5,27 @@
   <p><strong>🟢 100% Local & Offline · Zero Cloud Upload</strong><br/>100% 本地离线处理 · 文件不离开你的设备</p>
   <p>一个 HTML 文件，七个离线工具。发合同前查改动，发附件前查隐私。还可合并拆分 PDF、图片与 PDF 互转、加水印、批量压缩和中英文 OCR。</p>
   <p>Open-Source Privacy-First Local PDF &amp; Document Toolkit — Free Alternative to Smallpdf &amp; Adobe Acrobat</p>
-  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.6.1">稳定版 · Stable v1.6.1</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
+  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.6.2">稳定版 · Stable v1.6.2</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
   <h3><a href="https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip">⬇ 下载便携版 · Download LocalDoc</a></h3>
   <p>解压后双击 <code>LocalDoc.html</code>，无需安装。<br/>Extract the ZIP and open <code>LocalDoc.html</code>. No setup required.</p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/releases/latest">版本说明 / Release notes</a> · <a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">🌱 新手任务 / Good first issues</a> · <a href="./CONTRIBUTING.md">贡献指南 / Contribute</a> · <a href="#community">贡献者 / Contributors</a></p>
 </div>
 
-**合同里的手机号打码了，文件属性里还留着谁的名字？** 把合同、付款通知和照片一起拖进「智能打码脱敏」。除了页面上的敏感信息，还能检查 PDF 作者、批注、附件和照片定位信息。
+**v1.6.2 · 社区贡献版**　表单要求照片长边不超过 1280 px？选 JPG 或 WebP，设置一次就能整批缩小。PDF 明明显示 1 MB 却超限？现在可以看到精确差了多少字节。历史记录支持一键重置筛选，也可导出不含文件名的 CSV。[感谢四位贡献者](#community)
 
-**v1.6.1 · [智能打码脱敏](#privacy-check)**　一份文件时预览区更宽，追加第二份自动展开复核列表。移除到只剩一份时，原来的打码、页码和导出设置都还在。检查报告和新增脱敏历史只用文件编号。
+**v1.6.2 · Community Release**　Resize a batch of images, see exactly how many bytes a PDF exceeds its limit by, and export filtered history without filenames. Reset both filters in one click. [Meet the contributors](#community) · [English guide](#english)
 
-**New in v1.6.1 · Smart Redaction**　Start with one document, add more to show the review queue and return to one without losing your masks, page or export settings. Check reports and new redaction history entries use file numbers only. [English guide](#english)
+![三张示例图批量转换为 WebP，长边设为 1280 px，可滑动对比画质](./docs/demo-compression.png)
+
+<details>
+<summary>批量检查隐私与打码 · Check and redact attachments</summary>
+
+**合同里的手机号打码了，文件属性里还留着谁的名字？** 把合同、付款通知和照片一起拖进[智能打码脱敏](#privacy-check)。除了页面上的敏感信息，还能检查 PDF 作者、批注、附件和照片定位信息。
 
 ![批量检查虚构合同、付款通知和图片，复核遮罩及元数据](./docs/demo-privacy.png)
+
+</details>
 
 <details>
 <summary>多页合同逐字对比 · Compare contracts</summary>
@@ -100,7 +107,7 @@ npm start
 
 运行 `npm run release`，可在 `releases/` 生成独立便携包、校验文件、源码包及供自托管的 `-web.zip`。只有自托管 Web 包需要用 Node.js 运行 `node scripts/serve.mjs`。随包提供的 `dist/index.html` 需要通过服务访问。
 
-用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、中英文合同对比报告、画面差异、水印和脱敏的单页 PDF 与多页 PNG 压缩包、混合批量脱敏、匿名报告、其他工具的样例导出、历史记录及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签并通过检查后发布便携 ZIP 和校验文件。
+用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、中英文合同对比报告、画面差异、水印和脱敏的单页 PDF 与多页 PNG 压缩包、混合批量脱敏、匿名报告、图片长边、PDF 超限提示、筛选重置、CSV 导出及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签并通过检查后发布便携 ZIP 和校验文件。
 
 <a id="features"></a>
 ## 七个本地工具
@@ -121,7 +128,9 @@ npm start
 | [图片与 PDF 水印](http://127.0.0.1:3000/#watermark) | 选入职、租房、办理业务等用途或自定义文字，选填有效日期，调颜色、字号、角度、间距和不透明度 | 带水印的扁平化 PDF 或 PNG，可选全部页面或当前页 |
 | [智能打码脱敏](http://127.0.0.1:3000/#redact) | 混合添加 PDF 和图片，检查元数据，自动检测中国大陆手机号、18 位身份证号、邮箱、银行卡号和金额。可手动补框，切换纯黑、马赛克或高斯模糊 | 单份可选页导出，多份可打包 ZIP。默认用编号命名，另可下载 TXT 检查报告 |
 
-在[历史记录](http://127.0.0.1:3000/#history)中可按文件名搜索、按工具筛选，查看导出时间、体积变化和累计统计。**导出 CSV** 会按当前筛选结果生成表格，只含 UTC 时间、工具、文件数量和字节数，不含文件名。支持单条删除或全部清空。
+在[历史记录](http://127.0.0.1:3000/#history)中可按文件名搜索、按工具筛选，查看导出时间、体积变化和累计统计。点 **重置筛选** 可恢复原列表，记录、顺序和统计都保留。需要删除时，可单条删除或清空历史。
+
+**导出 CSV** 按当前顺序每条任务写一行，包含 UTC 时间、工具标识、文件数和输入、输出、节省字节数。文件名和搜索词不会写入 CSV，导出也不会新增历史。
 
 <a id="privacy-check"></a>
 ### 发附件前，检查隐私并打码
@@ -168,12 +177,16 @@ npm start
 ### 如何一次压缩多份 PDF？
 
 1. 把多份 PDF 拖进「图片与 PDF 压缩」。默认选中 **分别压缩**，每份文件独立保留修改后的页序、旋转和删页结果。若要按当前页序生成一份 PDF，选择 **合并压缩**。
-2. 设定每份 PDF 的大小上限，核对导出数量。无法读取的文件会有提示，已删光页面的文件会跳过。若某份 PDF 压缩后仍超限，界面会指出文件名并暂停整批导出。调高上限或拆分后可重试。
+2. 设定每份 PDF 的大小上限，核对导出数量。无法读取的文件会有提示，已删光页面的文件会跳过。若某份 PDF 压缩后仍超限，界面会指出文件名、序号和超出的字节数，整批暂停导出。调高上限或拆分后可重试。
 3. 点击 **导出 ZIP**。同名文件自动编号，例如 `合同.pdf` 和 `合同 (2).pdf`。特殊字符和过长的文件名会做兼容处理。请解压到新文件夹，避免覆盖原件。
 
 只剩一份有效文件时，会直接下载 PDF。「PDF 合并与拆分」仍默认合并。
 
-### 需要卡在上传上限以内？
+### 限制像素，还是限制文件大小？
+
+**限制像素**　手动调整画质时，选择 JPG 或 WebP，再设置「长边上限」。例如选 1280 px，3000 × 1500 的图片会缩到 1280 × 640，640 × 480 的图片保持原尺寸。超过长边限制时即使原图文件更小，也会导出缩小后的图片。PNG 和「指定大小」模式不使用长边上限。
+
+**限制文件大小**　例如上限为 1 MB（1,048,576 字节），压缩后是 1,048,577 字节。即使两者都显示为 1 MB，PDF 提示也会写明「超出 1 字节」。
 
 打开「图片与 PDF 压缩」，拖入文件，启用「指定大小」。可以选 100 KB、200 KB、500 KB、1 MB、2 MB 或输入 1 KB 至 1024 MB 之间的目标。1 KB 按 1024 字节计算。每个输出文件单独核验，ZIP 外壳不计入。文件已经合规时可能保留原件，结果不一定接近上限。
 
@@ -244,14 +257,24 @@ Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwrig
 <a id="community"></a>
 ## 贡献者 · Contributors
 
-感谢每一位改进代码、文档和翻译，或帮忙复现问题、测试离线版的朋友。社区的[第一个 PR](https://github.com/liuguowei4/LocalDoc/pull/1) 来自 [monlex13](https://github.com/monlex13)，修复了文件大小舍入后仍显示为 `1024 KB` 的问题。
+**v1.6.2 · 社区贡献版 / Community Release**　感谢四位贡献者的五个 PR，以及帮忙复现问题、检查翻译和测试离线版的每一位朋友。
 
-Thank you for the code, documentation, translations, bug reports and offline testing. In our [first community PR](https://github.com/liuguowei4/LocalDoc/pull/1), [monlex13](https://github.com/monlex13) fixed a file size label that rounded up to `1024 KB` instead of showing `1 MB`.
+Thank you to the four contributors behind these five pull requests and to everyone who reproduced bugs, reviewed translations or tested the offline app.
+
+| 贡献者 · Contributor | 改进 · Contribution |
+| --- | --- |
+| [@monlex13](https://github.com/monlex13) | [#1](https://github.com/liuguowei4/LocalDoc/pull/1) 首个社区 PR，修复文件大小的单位进位 · Our first community PR fixed file size rounding across units |
+| [@nabeelbaghoor](https://github.com/nabeelbaghoor) | [#12](https://github.com/liuguowei4/LocalDoc/pull/12) 历史统计 CSV · Filename-free CSV export · [#14](https://github.com/liuguowei4/LocalDoc/pull/14) 图片长边上限 · Max long edge for JPG and WebP |
+| [@Ankitkumar1141](https://github.com/Ankitkumar1141) | [#13](https://github.com/liuguowei4/LocalDoc/pull/13) 精确显示 PDF 超出的字节数 · Exact PDF overage in bytes |
+| [@chiragdhunna](https://github.com/chiragdhunna) | [#15](https://github.com/liuguowei4/LocalDoc/pull/15) 一键重置历史筛选 · Reset both History filters |
 
 <!-- contributors:start -->
 <p>
   <a href="https://github.com/liuguowei4"><img src="https://avatars.githubusercontent.com/u/36540865?s=96" width="48" height="48" alt="@liuguowei4" title="@liuguowei4" /></a>
+  <a href="https://github.com/nabeelbaghoor"><img src="https://avatars.githubusercontent.com/u/60441195?s=96" width="48" height="48" alt="@nabeelbaghoor" title="@nabeelbaghoor" /></a>
+  <a href="https://github.com/chiragdhunna"><img src="https://avatars.githubusercontent.com/u/76210441?s=96" width="48" height="48" alt="@chiragdhunna" title="@chiragdhunna" /></a>
   <a href="https://github.com/monlex13"><img src="https://avatars.githubusercontent.com/u/136154954?s=96" width="48" height="48" alt="@monlex13" title="@monlex13" /></a>
+  <a href="https://github.com/Ankitkumar1141"><img src="https://avatars.githubusercontent.com/u/194701951?s=96" width="48" height="48" alt="@Ankitkumar1141" title="@Ankitkumar1141" /></a>
 </p>
 <!-- contributors:end -->
 
@@ -276,6 +299,7 @@ Thank you for the code, documentation, translations, bug reports and offline tes
 - [x] 合同重点筛选、逐条复核、整份画面检查和双栏 PDF 报告。
 - [x] 水印与脱敏统一支持单页和整份 PDF、单张 PNG 和按页编号的 PNG 压缩包。
 - [x] 智能打码脱敏按文件数量自动调整布局，支持隐私检查、元数据清理、批量导出与匿名报告。
+- [x] 图片长边上限、PDF 超限字节提示、历史记录筛选重置与不含文件名的 CSV 导出。
 - [ ] 增加更多 OCR 语言包，支持按需选择语言。
 - [ ] 扩展 HEIC、AVIF 等图片格式，优先验证离线处理与色彩保真。
 
@@ -301,6 +325,8 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 ## English
 
 **Seven tools in one offline HTML file.** Check PDFs and photos for private details, remove metadata and redact files in batches. Compare multi-page contracts character by character, merge and split PDFs, convert between PDFs and images, compress to a size limit, extract text and add watermarks. The interface and local OCR support English and Simplified Chinese.
+
+**[v1.6.2 Community Release](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.6.2)** brings five improvements from [four contributors](#community), including image resizing, clearer file sizes, exact PDF overage warnings, CSV export and a one-click reset for History filters.
 
 ### [Download the portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip)
 
@@ -364,9 +390,11 @@ Opening `#convert` starts in **Images to PDF**. Existing bookmarks still work. U
 
 **Watermark and single-file redaction exports.** Both tools default to **PDF · All pages**. Save the current page as a PDF or PNG, or choose **PNG · All pages** for a ZIP with one numbered PNG per page, even for a single image. Cancelling an export keeps your edits.
 
-**Batch PDF compression** defaults to **Separate PDFs**. Each document keeps its own edits, including page order, rotations and deletions. Check the output count before exporting. LocalDoc flags unreadable files and skips documents with no pages left. If a PDF exceeds the limit, the batch stops and shows the file name. Raise the limit or split the document and retry.
+**Batch PDF compression** defaults to **Separate PDFs**. Each document keeps its own edits, including page order, rotations and deletions. Check the output count before exporting. LocalDoc flags unreadable files and skips documents with no pages left. If a PDF exceeds the limit, the batch stops and shows the filename, its position and the exact overage in bytes. Raise the limit or split the document and retry.
 
 Only one PDF left? It downloads directly. ZIP entries use the original names where possible, with numbers added for duplicates. Extract to a new folder to avoid overwriting originals. **PDF Merge & Split** still merges by default.
+
+**Image dimensions.** With **Target size** off, choose JPG or WebP and set **Max long edge**. At 1280 px, a 3000 × 1500 image becomes 1280 × 640. Smaller images keep their dimensions. Images above the cap are resized even when the original file is smaller in bytes. The setting does not apply to PNG or **Target size** mode.
 
 ### Reviewing a contract
 
@@ -377,7 +405,9 @@ Only one PDF left? It downloads directly. ZIP entries use the original names whe
 
 Review marks last for the current comparison only. Export before changing files or recognition settings, reloading or closing the page. Matching extracted text alone cannot establish that two documents are identical.
 
-In **History**, search and delete local entries or disable future logging in **Settings**. **Export CSV** saves the entries you currently see with the UTC time, tool, file count and byte counts, and leaves out filenames. Browser storage contains filenames, tool names, timestamps and byte counts. Starting with v1.6.1, new Smart Redaction entries always use numbers, even if you keep original names in exports. Older records and other tools may contain original filenames. History excludes the original files and OCR text.
+In **History**, search and delete local entries or disable future logging in **Settings**. **Reset filters** clears the search and tool selection while preserving all entries, their order and totals. **Export CSV** writes one row per visible task in the current order, with UTC time, tool ID, file count and input, output and saved bytes. It omits filenames and search terms and adds no history entry.
+
+Browser storage contains filenames, tool names, timestamps and byte counts. Starting with v1.6.1, new Smart Redaction entries always use numbers, even if you keep original names in exports. Older records and other tools may contain original filenames. History excludes the original files and OCR text.
 
 Drop files on Home to see compatible tools, or use **Ctrl / ⌘ + K** to search. Size limits apply per image or PDF before ZIP packaging (1 KB = 1,024 bytes). JPG and WebP may be resized. PNG preserves dimensions, and oversized images are excluded. Review image quality before sharing.
 

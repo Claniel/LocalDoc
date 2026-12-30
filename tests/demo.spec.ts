@@ -28,7 +28,9 @@ test('三组内置示例可直接体验，同时保留各工具的编辑状态',
   await shot(4)
   await nav.getByText('图片与 PDF 压缩').click()
   await sample.click()
+  await page.getByRole('combobox',{name:'长边上限'}).selectOption('1280')
   await expect(page.getByText('已处理 3 / 3')).toBeVisible()
+  await expect(page.getByRole('img',{name:'处理后',exact:true})).toHaveJSProperty('naturalWidth',1280)
   await page.getByRole('slider',{name:'画质对比'}).press('ArrowLeft')
   await shot(5)
   // Reuse the built-in pages for two sample PDFs that fit on one row.

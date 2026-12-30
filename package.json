@@ -1,7 +1,7 @@
 {
   "name": "localdoc",
-  "version": "1.6.1",
-  "description": "Offline PDF and image toolkit. Redact one file or a batch, remove metadata and compare contracts. Merge, split, convert, compress, watermark and run OCR. No uploads.",
+  "version": "1.6.2",
+  "description": "Free offline PDF and image tools. Compress PDFs to a size limit, resize images, compare contracts, redact in batches and run OCR. Export stats without filenames. No uploads.",
   "license": "MIT",
   "private": true,
   "type": "module",

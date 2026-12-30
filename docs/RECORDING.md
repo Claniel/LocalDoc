@@ -14,7 +14,7 @@
 
 ## 自动生成
 
-在仓库根目录安装好依赖和测试浏览器后运行以下命令。最后一步会用 6 张桌面测试截图**覆盖** `docs/demo.gif`，每帧停留 2.1 秒，并更新英文界面、合同对比与批量隐私检查截图。如需保留手工录屏，先备份。
+在仓库根目录安装好依赖和测试浏览器后运行以下命令。最后一步会用 6 张桌面测试截图**覆盖** `docs/demo.gif`，每帧停留 2.1 秒，并更新英文界面、合同对比、批量隐私检查和图片压缩截图。第 5 帧展示将三张示例图的长边限制为 1280 px，单独保存为 `docs/demo-compression.png`。如需保留手工录屏，先备份。
 
 ```sh
 npm run build
@@ -30,4 +30,4 @@ For `docs/demo-privacy.png`, open an empty **Smart Redaction** workspace and cho
 
 To show the layout adapting, open page 2 of the invoice and remove the other two samples. Capture the wider preview and the masked email on the same page. Choose **Fit page**, then expand **Export format** to show the four options.
 
-Replace `docs/demo.gif`, or save `docs/demo.png` and update the [README](../README.md) image path. Preview the result before committing. Keep raw captures under `docs/raw/`, excluded from Git and the source ZIP. The commands above regenerate the GIF from six test screenshots and refresh the English, contract comparison and privacy screenshots. **Back up any custom images first.**
+Replace `docs/demo.gif`, or save `docs/demo.png` and update the [README](../README.md) image path. Preview the result before committing. Keep raw captures under `docs/raw/`, excluded from Git and the source ZIP. The commands above regenerate the GIF from six test screenshots and refresh the English, contract comparison, privacy and compression screenshots. Frame five shows three sample images with **Max long edge** set to 1280 px and doubles as `docs/demo-compression.png`. **Back up any custom images first.**

@@ -25,6 +25,7 @@ jobs:
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          [[ "$(head -n 1 docs/RELEASE.md)" == "# LocalDoc $GITHUB_REF_NAME · "* ]]
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run release
@@ -38,7 +39,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          title="$(head -n 1 docs/RELEASE.md)"
           gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
-            --title "LocalDoc $GITHUB_REF_NAME · 离线便携版 / Portable edition" \
-            --notes "$(cat docs/RELEASE.md)" --generate-notes \
+            --title "${title:2}" \
+            --notes "$(tail -n +3 docs/RELEASE.md)" --generate-notes \
             releases/LocalDoc-Portable.zip releases/LocalDoc-Portable.zip.sha256

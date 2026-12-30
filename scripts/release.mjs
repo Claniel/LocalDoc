@@ -49,6 +49,9 @@ OCR 和重点标签可能出错，请核对原件。复核标记仅本次有效�
 
 批量压缩时，打开「图片与 PDF 压缩」，请分批添加图片和 PDF。多份 PDF 默认分别压缩并打包为 ZIP。
 如需单份 PDF，请选「合并压缩」。将导出的 ZIP 解压到新文件夹，避免覆盖原件。
+PDF 仍超限时，提示会列出超出的字节数，整批暂停导出。请提高上限或拆分后重试。
+手动调画质时，JPG 和 WebP 可将长边限制为 1280、1920 或 2560 px。小图不会放大。
+在「历史记录」里，点「导出 CSV」保存当前列表的统计，不含文件名。点「重置筛选」恢复完整列表，保留记录。
 
 无需安装、启动服务或连接网络。若系统默认用编辑器打开，请右键选择浏览器。
 在共享设备上，可在设置中关闭记录并在历史页清空。
@@ -84,6 +87,10 @@ and excerpts, even when filtered. Store them carefully.
 In Image & PDF Compressor, add images and PDFs in separate batches.
 Multiple PDFs export as separate files in a ZIP. Choose Merge PDFs for a single output.
 Extract the exported ZIP to a new folder to avoid overwriting originals.
+If a PDF is over the limit, the batch stops and shows the exact overage in bytes.
+With Target size off, choose a Max long edge of 1280, 1920 or 2560 px for JPG or WebP.
+Smaller images keep their dimensions. In History, Export CSV saves the visible rows
+without filenames. Reset filters restores the full list and keeps all your records.
 
 No setup, server or internet connection is required. If a text editor opens,
 right-click the file and choose your browser.
@@ -100,7 +107,7 @@ const demoFiles = readdirSync('docs').filter(name => /^demo\.(gif|png)$/.test(na
 collect(source,['src/','tests/','docs/RECORDING.md',...demoFiles,'scripts/','public/favicon.svg','src-tauri/capabilities/','src-tauri/icons/','src-tauri/src/',
   'src-tauri/Cargo.toml','src-tauri/build.rs','src-tauri/tauri.conf.json','.dockerignore','.gitignore','.gitattributes','index.html','Dockerfile','nginx.conf',
   'package.json','package-lock.json','vite.config.ts','tsconfig.json','playwright.config.ts','components.json','README.md','LICENSE',
-  'docs/demo-en.png','docs/demo-compare.png','docs/demo-privacy.png','docs/RELEASE.md','.github/workflows/release.yml',
+  'docs/demo-en.png','docs/demo-compare.png','docs/demo-privacy.png','docs/demo-compression.png','docs/RELEASE.md','.github/workflows/release.yml',
   'playwright.testingbot.config.ts','.github/workflows/testingbot.yml',
   'CONTRIBUTING.md','.github/ISSUE_TEMPLATE/','.github/pull_request_template.md',
   '.github/workflows/ci.yml','.github/workflows/contributors.yml'])
