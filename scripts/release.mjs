@@ -101,7 +101,9 @@ collect(source,['src/','tests/','docs/RECORDING.md',...demoFiles,'scripts/','pub
   'src-tauri/Cargo.toml','src-tauri/build.rs','src-tauri/tauri.conf.json','.dockerignore','.gitignore','.gitattributes','index.html','Dockerfile','nginx.conf',
   'package.json','package-lock.json','vite.config.ts','tsconfig.json','playwright.config.ts','components.json','README.md','LICENSE',
   'docs/demo-en.png','docs/demo-compare.png','docs/demo-privacy.png','docs/RELEASE.md','.github/workflows/release.yml',
-  'playwright.testingbot.config.ts','.github/workflows/testingbot.yml'])
+  'playwright.testingbot.config.ts','.github/workflows/testingbot.yml',
+  'CONTRIBUTING.md','.github/ISSUE_TEMPLATE/','.github/pull_request_template.md',
+  '.github/workflows/ci.yml','.github/workflows/contributors.yml'])
 mkdirSync('releases',{recursive:true})
 const sums=[]
 for (const [label, files] of Object.entries({portable,web,source})){

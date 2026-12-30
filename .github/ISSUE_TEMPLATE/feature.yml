@@ -1,0 +1,25 @@
+name: 功能建议 · Feature request
+description: 想让哪一步更好用？Suggest an improvement to a document workflow.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        中文或英文任选。**建议会公开。** 请用虚构场景说明需求，勿上传真实文档或包含个人信息的截图。
+
+        Write in Chinese or English. **This request is public.** Use fictional examples and keep real documents and personal details out of screenshots and attachments.
+  - type: textarea
+    id: need
+    attributes:
+      label: 使用场景 · What are you trying to do?
+      description: 你在处理什么任务？现在哪一步最费力？Describe the task and where you get stuck.
+      placeholder: |
+        我经常需要把一批扫描件压到不同的大小上限。
+        I often need to compress a batch of scans to different size limits.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 理想效果（可选） · Desired outcome (optional)
+      description: 举个例子说明怎样的结果能解决问题。也可以分享现在的替代办法。Give an example of a useful result or share your current workaround.

@@ -1,0 +1,33 @@
+name: 报告问题 · Bug report
+description: 某个功能出错或结果不符合预期。Report a failure or an unexpected result.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        中文或英文任选。**这里的内容会公开。** 请用「试用示例」或虚构数据复现，勿上传真实合同、证件或客户资料。截图和报错中也请隐去文件名、路径和个人信息。
+
+        Write in Chinese or English. **This report is public.** Use **Try sample** or synthetic data. Keep real contracts, IDs and client files private. Remove filenames, paths and personal details from screenshots and error messages.
+  - type: textarea
+    id: result
+    attributes:
+      label: 实际结果与预期 · Actual and expected results
+      description: 哪个工具出了什么问题？你希望看到什么？Which tool did you use, what happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 · Steps to reproduce
+      description: 请写出关键操作和设置。如果只在特定文件上出现，可以描述格式、大小和页数。Include relevant settings. For a file-specific problem, describe the format, size and page count.
+      placeholder: |
+        1. 打开智能打码脱敏，点击批量示例。Open Smart Redaction and choose Batch sample.
+        2. 选中付款通知，翻到第 2 页。Select the invoice and go to page 2.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境（可选） · Environment (optional)
+      description: LocalDoc 版本、启动方式、系统和浏览器版本。LocalDoc version, how you opened it, OS and browser version.
+      placeholder: "v1.6.1 · LocalDoc.html · Windows 11 · Chrome 140"

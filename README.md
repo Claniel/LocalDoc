@@ -9,6 +9,7 @@
   <h3><a href="https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip">⬇ 下载便携版 · Download LocalDoc</a></h3>
   <p>解压后双击 <code>LocalDoc.html</code>，无需安装。<br/>Extract the ZIP and open <code>LocalDoc.html</code>. No setup required.</p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/releases/latest">版本说明 / Release notes</a> · <a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
+  <p><a href="https://github.com/liuguowei4/LocalDoc/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">🌱 新手任务 / Good first issues</a> · <a href="./CONTRIBUTING.md">贡献指南 / Contribute</a> · <a href="#community">贡献者 / Contributors</a></p>
 </div>
 
 **合同里的手机号打码了，文件属性里还留着谁的名字？** 把合同、付款通知和照片一起拖进「智能打码脱敏」。除了页面上的敏感信息，还能检查 PDF 作者、批注、附件和照片定位信息。
@@ -224,6 +225,10 @@ npm start
 
 ## 开发、测试与贡献
 
+第一次参与开源？从[新手任务](https://github.com/liuguowei4/LocalDoc/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)选一个感兴趣的问题，留言说说你的思路。[中文贡献指南](./CONTRIBUTING.md#zh)介绍了如何改文档、翻译界面、验证示例或提交第一个 PR。
+
+[报告问题](https://github.com/liuguowei4/LocalDoc/issues/new?template=bug.yml) · [提出建议](https://github.com/liuguowei4/LocalDoc/issues/new?template=feature.yml) · [需要帮助](https://github.com/liuguowei4/LocalDoc/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
+
 前端使用 Vite、React、TypeScript、Tailwind CSS、shadcn/ui 和 Lucide。PDF 处理使用 pdf-lib 与 PDF.js，图片使用 Canvas，OCR 使用 Tesseract.js。入口位于 [src/features](./src/features)，后台处理代码位于 [src/workers](./src/workers)。
 
 ```sh
@@ -234,7 +239,23 @@ npm run test:e2e
 
 Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwright install chromium` 安装测试浏览器。Playwright 需要本机端口 24197 和 24198。测试覆盖 [22 张图片的 ZIP 与像素检查](./tests/images.spec.ts)、[PDF 排序与拆分](./tests/pdf.spec.ts)、[脱敏导出的文字层](./tests/redact.spec.ts)及[断网重载](./tests/offline.spec.ts)。
 
-如果 LocalDoc 帮你处理了第一份文档，欢迎点个 **Star**。遇到识别遗漏或兼容问题，欢迎在 Issues 里附上浏览器版本、复现步骤与合成样例。请勿上传真实合同、证件或客户资料。
+如果 LocalDoc 帮你处理了第一份文档，欢迎点个 **Star**。反馈问题时请使用内置示例或虚构数据。请勿上传真实合同、证件或客户资料。
+
+<a id="community"></a>
+## 贡献者 · Contributors
+
+感谢每一位改进代码、文档和翻译，或帮忙复现问题、测试离线版的朋友。社区的[第一个 PR](https://github.com/liuguowei4/LocalDoc/pull/1) 来自 [monlex13](https://github.com/monlex13)，修复了文件大小舍入后仍显示为 `1024 KB` 的问题。
+
+Thank you for the code, documentation, translations, bug reports and offline testing. In our [first community PR](https://github.com/liuguowei4/LocalDoc/pull/1), [monlex13](https://github.com/monlex13) fixed a file size label that rounded up to `1024 KB` instead of showing `1 MB`.
+
+<!-- contributors:start -->
+<p>
+  <a href="https://github.com/liuguowei4"><img src="https://avatars.githubusercontent.com/u/36540865?s=96" width="48" height="48" alt="@liuguowei4" title="@liuguowei4" /></a>
+  <a href="https://github.com/monlex13"><img src="https://avatars.githubusercontent.com/u/136154954?s=96" width="48" height="48" alt="@monlex13" title="@monlex13" /></a>
+</p>
+<!-- contributors:end -->
+
+[GitHub 贡献者名单](https://github.com/liuguowei4/LocalDoc/graphs/contributors)每天同步到这里。These portraits are refreshed daily from GitHub’s contributor list.
 
 ### 手动检查 macOS 和 Windows 浏览器兼容性
 
@@ -365,6 +386,10 @@ Drop files on Home to see compatible tools, or use **Ctrl / ⌘ + K** to search.
 All processing assets ship with the application. The local server works without internet access once dependencies are installed. Production builds also cache static assets for offline reloads on localhost or HTTPS when browser storage permits. Refreshing discards unsaved edits.
 
 ### Build and contribute
+
+Pick a [good first issue](https://github.com/liuguowei4/LocalDoc/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) and share your plan in a comment. The [contribution guide](./CONTRIBUTING.md#english) walks through your first pull request, from testing a sample to changing a translation or fixing a bug. Posts in English or Chinese are welcome.
+
+[Report a bug](https://github.com/liuguowei4/LocalDoc/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/liuguowei4/LocalDoc/issues/new?template=feature.yml) · [Help wanted](https://github.com/liuguowei4/LocalDoc/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) · [Contributors](#community)
 
 Run `npm test` for unit tests. After `npm run build`, run `npm run test:e2e` with Chrome on Windows or Playwright Chromium elsewhere. Use `npm run release` to build the portable, web and source ZIPs with SHA-256 checksums. Run `npm run test:portable` to test the portable ZIP offline. [Preview instructions](./docs/RECORDING.md#english) explain how to record or regenerate the GIF.
 

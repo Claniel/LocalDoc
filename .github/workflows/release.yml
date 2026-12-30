@@ -40,5 +40,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
             --title "LocalDoc $GITHUB_REF_NAME · 离线便携版 / Portable edition" \
-            --notes-file docs/RELEASE.md \
+            --notes "$(cat docs/RELEASE.md)" --generate-notes \
             releases/LocalDoc-Portable.zip releases/LocalDoc-Portable.zip.sha256
