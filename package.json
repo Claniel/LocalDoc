@@ -1,7 +1,7 @@
 {
   "name": "localdoc",
-  "version": "1.6.2",
-  "description": "Free offline PDF and image tools. Compress PDFs to a size limit, resize images, compare contracts, redact in batches and run OCR. Export stats without filenames. No uploads.",
+  "version": "1.6.3",
+  "description": "Free, open-source PDF and image tools in one offline HTML file. Compare contracts, redact amounts in batches, run multi-page OCR, compress and convert files. No uploads.",
   "license": "MIT",
   "private": true,
   "type": "module",

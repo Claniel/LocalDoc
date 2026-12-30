@@ -23,8 +23,8 @@ function syncLanguage() {
   document.documentElement.lang = t('zh-CN', 'en')
   const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')
   if (description) description.content = t(
-    'LocalDoc 免费开源离线 PDF 和图片工具箱。按大小压缩 PDF，按长边等比缩小图片，导出不含文件名的处理统计。支持合同逐字对比、批量脱敏、元数据清理、合并拆分、互转、水印和中英文 OCR。文件不上传。',
-    'Free offline PDF and image tools. Compress PDFs to a size limit, resize images, compare contracts, redact in batches and run OCR. Export stats without filenames. No uploads.',
+    'LocalDoc 免费开源的离线 PDF 和图片工具箱。一个 HTML 文件即可逐字对比合同、批量脱敏、识别印度卢比金额、提取多页文字并统计字符数。支持 PDF 合并拆分、图片与 PDF 互转、压缩和水印。文件不上传。',
+    'Free, open-source PDF and image tools in one offline HTML file. Compare contracts, redact amounts in batches, run multi-page OCR, compress and convert files. No uploads.',
   )
 }
 syncLanguage()

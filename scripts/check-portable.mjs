@@ -101,7 +101,8 @@ try {
   for (const height of pageHeights) {
     contract.addPage([300,height]).drawText('13800138000',{x:30,y:50,size:20,color:rgb(0,0,1)})
   }
-  await page.locator('input[type=file]').setInputFiles({name:'contract.pdf',mimeType:'application/pdf',buffer:Buffer.from(await contract.save())})
+  const contractFile = {name:'contract.pdf',mimeType:'application/pdf',buffer:Buffer.from(await contract.save())}
+  await page.locator('input[type=file]').setInputFiles(contractFile)
   await page.getByText('2 marked',{exact:true}).waitFor()
   await button('Next page').click()
   await redactFormat.selectOption('pdf-current')
@@ -220,6 +221,18 @@ try {
   await button('Export TXT').click({trial:true,timeout:45000})
   assert.match((await download('Export TXT')).toString('utf8'),/13800138000/)
   console.log('Target PDF compression, both conversions, watermarks and OCR text export passed')
+  // Reuse the two 11-digit PDF text layers without a second image recognition pass.
+  await button('Close file').click()
+  await page.locator('input[type=file]').setInputFiles(contractFile)
+  await expect(page.getByText('Total: 22 characters',{exact:true})).toBeVisible()
+  await result.fill('文😀')
+  await expect(page.getByText('Page: 2 characters',{exact:true})).toBeVisible()
+  const editedTotal = page.getByText('Total: 13 characters',{exact:true})
+  await expect(editedTotal).toBeVisible()
+  await button('Next page').click()
+  await expect(result).toHaveValue('13800138000')
+  await expect(editedTotal).toBeVisible()
+  console.log('Multi-page OCR totals after Unicode edits and page navigation passed')
   await nav('Image & PDF Compare')
   await sample()
   await expect(page.locator('.change-item')).toHaveCount(5)

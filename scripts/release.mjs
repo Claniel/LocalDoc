@@ -38,6 +38,9 @@ const portable = {
 副本默认按编号命名。检查报告和新增脱敏历史只用编号。旧记录和其他工具可能保留原文件名。
 批量执行「脱敏并清理」会跳过整份没有遮罩的文件。「仅清理元数据」不会打码，所有可见内容都会保留。
 两种方式都会重绘页面，PDF 副本无法保留可复制文字、链接、交互表单或数字签名。请保存好原件。
+核对印度卢比金额时，确认遮罩从 ₹ 一直盖到最后一位。扫描件可能漏读，请手动补框并检查导出件。
+
+「OCR 文字提取」同时显示本页和已处理页面的字符数。编辑后合计自动更新，停止扫描后只统计已处理页。
 
 水印和单份脱敏默认将全部页面导出为一份 PDF。只需要一页时，翻到该页，选择「PDF · 当前页」或「PNG · 当前页」。
 「PNG · 全部页面」会按页码打包成一个 ZIP。水印不遮盖隐私，未打码页面会保留原画面。
@@ -71,6 +74,11 @@ file numbers. Older records and other tools may contain original filenames.
 In batches, Redact & clean skips files with no masks. Metadata only leaves all visible
 content exposed. Both options flatten PDF copies, removing selectable text, links,
 interactive forms and digital signatures. Keep the originals.
+For rupee amounts, check that each mask covers everything from ₹ to the last digit.
+OCR can miss characters. Draw any missing masks and check the exported copy.
+
+Extract Text (OCR) shows the current page's character count and a running total.
+Edits update the total. If you stop a scan, the count includes only processed pages.
 
 Watermark and single-file redaction default to one PDF containing all pages. For a single
 page, navigate to it and select PDF or PNG with Current page. PNG · All pages

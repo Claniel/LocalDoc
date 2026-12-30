@@ -1,32 +1,33 @@
-# LocalDoc v1.6.2 · 社区贡献版 / Community Release
+# LocalDoc v1.6.3 · 卢比金额脱敏与多页 OCR / Rupee redaction & multi-page OCR
 
-## [下载离线便携版 · Download LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/download/v1.6.2/LocalDoc-Portable.zip)
+## [下载离线便携版 · Download LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/download/v1.6.3/LocalDoc-Portable.zip)
 
-解压 ZIP，双击 **`LocalDoc.html`**，用新版桌面 Chrome 或 Edge 打开。无需安装、注册或联网。GitHub 的 Source code 是给开发者的源码包。
+解压 ZIP，用新版桌面 Chrome 或 Edge 打开 **`LocalDoc.html`**。无需安装或联网。升级前请先导出未保存的结果。换文件夹后，浏览器可能无法显示旧历史。GitHub 的 Source code 压缩包只含源码。
 
-Extract the ZIP and open **`LocalDoc.html`** in a recent desktop version of Chrome or Edge. All seven tools work offline from the first launch. Choose the portable ZIP for the ready-to-use app.
+Extract the portable ZIP and open **`LocalDoc.html`** in a recent desktop version of Chrome or Edge. It works offline from the first launch. Save any work in progress before upgrading. Opening the file from a different folder may hide previous history.
 
-[SHA-256 校验文件 / Checksum](https://github.com/liuguowei4/LocalDoc/releases/download/v1.6.2/LocalDoc-Portable.zip.sha256) · [中文指南](https://github.com/liuguowei4/LocalDoc/tree/v1.6.2#quick-start) · [English guide](https://github.com/liuguowei4/LocalDoc/tree/v1.6.2#english) · [反馈 / Issues](https://github.com/liuguowei4/LocalDoc/issues)
+[SHA-256 校验文件 · Checksum](https://github.com/liuguowei4/LocalDoc/releases/download/v1.6.3/LocalDoc-Portable.zip.sha256) · [中文常见问题](https://github.com/liuguowei4/LocalDoc/blob/v1.6.3/docs/FAQ.md#zh) · [English FAQ](https://github.com/liuguowei4/LocalDoc/blob/v1.6.3/docs/FAQ.md#english) · [反馈 · Issues](https://github.com/liuguowei4/LocalDoc/issues)
 
-## 特别感谢 · Thank you, contributors
+## 特别感谢 · Special thanks
 
-这版收录了四位社区贡献者的五个 PR。谢谢你们用真实的使用场景打磨 LocalDoc，也为这些容易忽略的细节补上了测试。
+**Yash Parmar**，感谢你在 LinkedIn 上指出印度卢比金额可能只遮住一部分，甚至整笔漏掉。你提供的 `₹12,34,567.00` 和 `₹1,50,000` 帮助我们复现了 [#17](https://github.com/liuguowei4/LocalDoc/issues/17)。我们把两笔金额放进可选中文字的 PDF，重新打开脱敏导出件，确认从 ₹ 到最后一位数字都已遮住。
 
-Four contributors brought five pull requests to this release. Thank you for taking the time to reproduce edge cases, improve the tools and test your changes.
+**Thank you, Yash Parmar**, for reporting incomplete rupee redactions on LinkedIn. Your examples, `₹12,34,567.00` and `₹1,50,000`, helped us reproduce [#17](https://github.com/liuguowei4/LocalDoc/issues/17). We put both in a selectable-text PDF, exported a redacted copy and reopened it to verify that each mask covered everything from the rupee sign to the last digit.
 
-- **[@monlex13](https://github.com/monlex13)** · 修复文件大小舍入后的单位进位。Fixed file size rounding across unit boundaries. [#1](https://github.com/liuguowei4/LocalDoc/pull/1)
-- **[@nabeelbaghoor](https://github.com/nabeelbaghoor)** · 为历史记录加入不含文件名的 CSV 导出，为 JPG 和 WebP 加入长边上限。Added filename-free CSV exports and image resizing for JPG and WebP. [#12](https://github.com/liuguowei4/LocalDoc/pull/12) · [#14](https://github.com/liuguowei4/LocalDoc/pull/14)
-- **[@Ankitkumar1141](https://github.com/Ankitkumar1141)** · 让 PDF 压缩提示精确到超出的字节数。Made PDF compression warnings show exactly how many bytes exceed the limit. [#13](https://github.com/liuguowei4/LocalDoc/pull/13)
-- **[@chiragdhunna](https://github.com/chiragdhunna)** · 即使筛选结果为空，也能一键恢复完整列表。Added a keyboard-accessible way to reset both History filters, even when no entries match. [#15](https://github.com/liuguowei4/LocalDoc/pull/15)
+### 欢迎三位新贡献者 · Welcome to our three new contributors
 
-## 新版怎么用
+- **[@therajchhetri](https://github.com/therajchhetri)** · [#18](https://github.com/liuguowei4/LocalDoc/pull/18)　感谢你修复卢比金额识别，并为印度分组和三位分组补上回归测试。Thank you for fixing rupee detection and testing both Indian and three-digit grouping.
+- **[@kritagyagour19](https://github.com/kritagyagour19)** · [#16](https://github.com/liuguowei4/LocalDoc/pull/16)　感谢你让用户在扫描和校对时都能看到字符合计。Thank you for making character totals update as pages finish scanning and users edit the text.
+- **[@Elsa-is-My-Muse](https://github.com/Elsa-is-My-Muse)** · [#19](https://github.com/liuguowei4/LocalDoc/pull/19)　感谢你编写双语便携版常见问题，并把指南放进源码包。Thank you for writing the bilingual FAQ and including it in the source ZIP.
 
-- **表单要求图片长边不超过 1280 px？** 在「图片与 PDF 压缩」中选 JPG 或 WebP，关闭「指定大小」，把「长边上限」设为 1280 px。3000 × 1500 的图片会缩到 1280 × 640，小图保留原尺寸。也可选 1920 或 2560 px。像素限制和文件大小限制分开使用。
-- **明明显示 1 MB，为什么还超限？** 当上限为 1 MB（1,048,576 字节），结果是 1,048,577 字节时，提示会写明「超出 1 字节」。分别压缩时还能看到文件名和序号。整批暂停导出，调高上限或拆分后再试。文件大小显示也会在舍入到 1024 KB 时进位为 1 MB。
-- **想统计处理量，又不想分享文件名？** 在「历史记录」中按工具和文件名筛选，点「导出 CSV」。每条任务一行，只含 UTC 时间、工具标识、文件数及输入、输出、节省字节数。导出不会新增历史。「重置筛选」同时清空两个条件，保留记录、顺序和统计。
+## 本次更新
 
-## What changed
+- **智能打码脱敏**　修复印度数字分组的金额被截断或漏检的问题。有无小数均可识别，`USD 1,234,567.00` 等原有格式仍然适用。扫描件的 OCR 可能漏读符号或数字，请逐页复核，手动补框后再分享。
+- **多页 OCR 文字提取**　同时查看本页和已处理页面的字符数。扫描中或中途停止时会标明已处理页数。编辑后立即重算，翻页不会重复计数，导出 TXT 时添加的分页空行不计入合计。
+- **便携版常见问题**　[中文指南](https://github.com/liuguowei4/LocalDoc/blob/v1.6.3/docs/FAQ.md#zh)介绍如何选对 ZIP、用浏览器打开 HTML、刷新前保存结果，以及复核 OCR 漏识别的内容。
 
-- **Resize a batch of images.** Turn off **Target size** and choose **Max long edge** for JPG or WebP. Choose 1280, 1920 or 2560 px. A 3000 × 1500 photo at 1280 px becomes 1280 × 640. Smaller images keep their dimensions. PNG and target-size compression work as before.
-- **See why a PDF missed its limit.** A 1,048,577-byte PDF can display as 1 MB while exceeding a 1 MB limit by one byte. The warning shows that exact difference. In **Separate PDFs** mode it identifies the file and its position before stopping the batch. Rounded size labels now carry 1024 KB over to 1 MB.
-- **Export filtered history.** **Export CSV** writes the visible tasks in order. Each row contains only UTC time, tool ID, file count and input, output and saved bytes. Filenames and search terms stay out of the file. Exporting adds no history entry. **Reset filters** restores the full list without changing records or totals.
+## What's new
+
+- **Smart Redaction** now matches rupee amounts with Indian digit grouping, with or without decimals. Existing formats such as `USD 1,234,567.00` still work. OCR can miss symbols or digits on scans. Review every page and draw any missing masks before sharing.
+- **Multi-page OCR** shows the current page’s character count and a running total across processed pages. While scanning or after stopping, you can see how many pages contributed. Edits update the total, changing pages never counts them twice, and blank lines added for TXT export are excluded.
+- **Portable edition FAQ** covers choosing the ZIP, opening the HTML file in a browser, saving work before reloading and checking missed text. [Read the English guide](https://github.com/liuguowei4/LocalDoc/blob/v1.6.3/docs/FAQ.md#english).

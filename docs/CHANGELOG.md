@@ -2,10 +2,9 @@
 
 [已发布版本与下载 · Releases and downloads](https://github.com/liuguowei4/LocalDoc/releases)
 
-## 下一版 · Unreleased
+## [v1.6.3 · 卢比金额脱敏与多页 OCR / Rupee redaction & multi-page OCR](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.6.3)
 
-以下改动已合入 `main`，尚未发布新版便携包。<br/>
-These changes are on `main` and have not yet shipped in a portable release.
+[下载离线便携版 · Portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/download/v1.6.3/LocalDoc-Portable.zip) · [中文常见问题](./FAQ.md#zh) · [English FAQ](./FAQ.md#english)
 
 ### 特别感谢 · Special thanks
 

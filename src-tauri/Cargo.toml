@@ -1,9 +1,9 @@
 [package]
 name = "localdoc"
-version = "1.6.2"
+version = "1.6.3"
 edition = "2021"
 license = "MIT"
-description = "Free offline PDF and image tools. Compress PDFs to a size limit, resize images, compare contracts, redact in batches and run OCR. Export stats without filenames. No uploads."
+description = "Free, open-source PDF and image tools in one offline HTML file. Compare contracts, redact amounts in batches, run multi-page OCR, compress and convert files. No uploads."
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
