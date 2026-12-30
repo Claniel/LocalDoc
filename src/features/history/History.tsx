@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Clock3, Download, Search, Trash2, X } from 'lucide-react'
+import { Clock3, Download, RotateCcw, Search, Trash2, X } from 'lucide-react'
 import { titles, type Entry, type Tool, historyCsv, removeTask, savedBytes } from '@/lib/history'
 import { sections, sectionFor, sectionTitle, toolIcons as icons } from '@/components/tools'
 import { downloadBlob, formatBytes } from '@/lib/files'
@@ -46,6 +46,11 @@ export function History({entries, available, go}: {entries: Entry[];available: b
         <option value="">{t('全部工具', 'All tools')}</option>
         {sections.map(key=><option value={key} key={key}>{sectionTitle(key)}</option>)}
       </select>
+      {(query || filter) && (
+        <Button variant="ghost" onClick={() => { setQuery(''); setFilter('') }}>
+          <RotateCcw/>{t('重置筛选', 'Reset filters')}
+        </Button>
+      )}
       <Button variant="outline" disabled={!filtered.length} title={t('导出当前列表，不含文件名', 'Export this list without file names')} onClick={exportCsv}><Download/>{t('导出 CSV', 'Export CSV')}</Button>
     </div>
     {!filtered.length && <div className="flex min-h-72 flex-col items-center justify-center gap-3 border-t p-6 text-center">

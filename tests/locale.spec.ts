@@ -15,6 +15,46 @@ test.describe('English browser', () => {
     await page.evaluate(_ => {}, 'testingbot_executor: ' + JSON.stringify(result))
   })
 
+  test('History resets both filters from an empty result without removing entries', async ({ page }) => {
+    await page.goto('/#pdf')
+    await page.getByRole('button', { name: 'Try sample' }).click()
+    const pdf = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Export merged PDF' }).click()
+    expect(await (await pdf).failure()).toBeNull()
+
+    await page.goto('/#images')
+    const png = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1])
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+    })
+    const zip = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Download ZIP' }).click()
+    expect(await (await zip).failure()).toBeNull()
+
+    await page.goto('/#history')
+    await page.setViewportSize({ width: 360, height: 800 })
+    const rows = page.getByRole('button', { name: /^Delete entry for / })
+    await expect(rows).toHaveCount(2)
+    const names = () => rows.evaluateAll(items => items.map(item => item.getAttribute('aria-label')))
+    const before = await names()
+    const tool = page.getByRole('combobox')
+    const search = page.getByRole('searchbox')
+    await tool.selectOption('compress')
+    await search.fill('no-such-file')
+    await expect(page.getByText('No matching entries')).toBeVisible()
+    const reset = page.getByRole('button', { name: 'Reset filters' })
+    await expect(reset).toBeInViewport()
+    await reset.press('Enter')
+    await expect(search).toHaveValue('')
+    await expect(tool).toHaveValue('')
+    await expect(rows).toHaveCount(2)
+    expect(await names()).toEqual(before)
+    await page.locator('.language-switch').click()
+    await search.fill('sample')
+    await page.getByRole('button', { name: '重置筛选' }).click()
+    await expect(search).toHaveValue('')
+  })
+
   test('language choice persists and PDF range validation updates without losing edits', { tag: '@testingbot' }, async ({ page }) => {
     await page.goto('/')
     await expectLanguage(page, 'en')
