@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 
 async function expectLanguage(page: Page, language: 'en' | 'zh-CN') {
@@ -126,5 +127,36 @@ test.describe('Chinese browser', () => {
     await expect(page.getByRole('combobox', { name: '按工具筛选' })).toHaveValue('compress')
     await expect(details.filter({ hasText: name })).toHaveText(name)
     await expect(details.filter({ hasText: /图片压缩与转换 ·/ })).toBeVisible()
+  })
+
+  test('history exports the filtered entries as a CSV without file names', async ({ page }) => {
+    await page.goto('/#history')
+    await expect(page.getByRole('button', { name: '导出 CSV' })).toBeDisabled()
+    await page.goto('/#images')
+    const png = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1])
+    const buffer = Buffer.from(png, 'base64')
+    await page.locator('input[type=file]').setInputFiles(['=SUM(1,2).png', '样本.png'].map(name => ({ name, mimeType: 'image/png', buffer })))
+    const archive = page.waitForEvent('download')
+    await page.getByRole('button', { name: '打包下载 ZIP' }).click()
+    expect(await (await archive).failure()).toBeNull()
+
+    await page.goto('/#history')
+    const search = page.getByRole('searchbox')
+    const tool = page.getByRole('combobox')
+    await search.fill('sum(1')
+    const download = page.waitForEvent('download')
+    await page.getByRole('button', { name: '导出 CSV' }).click()
+    const csv = await download
+    expect(csv.suggestedFilename()).toBe('LocalDoc-history.csv')
+    const [header, row, ...rest] = (await readFile(await csv.path(), 'utf8')).split('\r\n')
+    expect(header).toBe('\uFEFFtime_utc,tool,files,input_bytes,output_bytes,saved_bytes')
+    expect(row).toMatch(new RegExp(`^\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d,images,2,${buffer.length * 2},\\d+,\\d+$`))
+    expect(rest).toEqual([''])
+    await search.fill('')
+    await expect(page.getByRole('main').locator('details')).toHaveCount(1)
+
+    await page.locator('.language-switch').click()
+    await tool.selectOption('ocr')
+    await expect(page.getByRole('button', { name: 'Export CSV' })).toBeDisabled()
   })
 })

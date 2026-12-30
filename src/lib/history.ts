@@ -87,6 +87,16 @@ export function summarize(entries: Entry[]) {
     saved: sum.saved + savedBytes(task),
   }), {count: 0, saved: 0})
 }
+/** One row per entry with these fixed fields only. Names never reach the file. */
+export function historyCsv(entries: Entry[]) {
+  return [
+    ['time_utc', 'tool', 'files', 'input_bytes', 'output_bytes', 'saved_bytes'],
+    ...entries.map(entry=>[
+      new Date(entry.created).toISOString().slice(0, 19).replace('T', ' '),
+      entry.tool, entry.names.length, entry.inputBytes, entry.outputBytes, savedBytes(entry),
+    ]),
+  ].map(row=>row.join(',') + '\r\n').join('')
+}
 export function useHistory() {
   const [entries, setEntries] = useState<Entry[]>([])
   const [available, setAvailable] = useState(true)

@@ -121,7 +121,7 @@ npm start
 | [图片与 PDF 水印](http://127.0.0.1:3000/#watermark) | 选入职、租房、办理业务等用途或自定义文字，选填有效日期，调颜色、字号、角度、间距和不透明度 | 带水印的扁平化 PDF 或 PNG，可选全部页面或当前页 |
 | [智能打码脱敏](http://127.0.0.1:3000/#redact) | 混合添加 PDF 和图片，检查元数据，自动检测中国大陆手机号、18 位身份证号、邮箱、银行卡号和金额。可手动补框，切换纯黑、马赛克或高斯模糊 | 单份可选页导出，多份可打包 ZIP。默认用编号命名，另可下载 TXT 检查报告 |
 
-在[历史记录](http://127.0.0.1:3000/#history)中可按文件名搜索、按工具筛选，查看导出时间、体积变化和累计统计。支持单条删除或全部清空。
+在[历史记录](http://127.0.0.1:3000/#history)中可按文件名搜索、按工具筛选，查看导出时间、体积变化和累计统计。**导出 CSV** 会按当前筛选结果生成表格，只含 UTC 时间、工具、文件数量和字节数，不含文件名。支持单条删除或全部清空。
 
 <a id="privacy-check"></a>
 ### 发附件前，检查隐私并打码
@@ -377,7 +377,7 @@ Only one PDF left? It downloads directly. ZIP entries use the original names whe
 
 Review marks last for the current comparison only. Export before changing files or recognition settings, reloading or closing the page. Matching extracted text alone cannot establish that two documents are identical.
 
-In **History**, search and delete local entries or disable future logging in **Settings**. Browser storage contains filenames, tool names, timestamps and byte counts. Starting with v1.6.1, new Smart Redaction entries always use numbers, even if you keep original names in exports. Older records and other tools may contain original filenames. History excludes the original files and OCR text.
+In **History**, search and delete local entries or disable future logging in **Settings**. **Export CSV** saves the entries you currently see with the UTC time, tool, file count and byte counts, and leaves out filenames. Browser storage contains filenames, tool names, timestamps and byte counts. Starting with v1.6.1, new Smart Redaction entries always use numbers, even if you keep original names in exports. Older records and other tools may contain original filenames. History excludes the original files and OCR text.
 
 Drop files on Home to see compatible tools, or use **Ctrl / ⌘ + K** to search. Size limits apply per image or PDF before ZIP packaging (1 KB = 1,024 bytes). JPG and WebP may be resized. PNG preserves dimensions, and oversized images are excluded. Review image quality before sharing.
 
