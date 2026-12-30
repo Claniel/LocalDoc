@@ -21,6 +21,7 @@ import './images.css'
 type Props = { files: File[]; onAdd: () => void; onReset: () => void }
 
 const formats = { webp: 'WebP', jpeg: 'JPG', png: 'PNG' }
+const edgeLimits = [1280, 1920, 2560]
 
 function SizeChange({ input, output }: { input: number; output?: number }) {
   const delta = output == null || input === 0 ? 0 : (output - input) * 100 / input
@@ -107,6 +108,7 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
   const [format, setFormat] = useState<Format>('webp')
   const [quality, setQuality] = useState(80)
   const [appliedQuality, setAppliedQuality] = useState(80)
+  const [maxEdge, setMaxEdge] = useState(0)
   const [targeted, setTargeted] = useState(false)
   const [limit, setLimit] = useState<SizeInput>({ amount: '200', unit: 'KB' })
   const bytes = targetBytes(limit)
@@ -130,7 +132,8 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
   const jobs = useMemo(() => buildJobs(files, removed, {
     format, quality: format === 'png' || targeted ? 100 : appliedQuality,
     targetBytes: targeted ? appliedBytes : undefined,
-  }), [files, removed, format, appliedQuality, targeted, appliedBytes])
+    maxEdge: format === 'png' || targeted ? undefined : maxEdge || undefined,
+  }), [files, removed, format, appliedQuality, targeted, appliedBytes, maxEdge])
 
   useEffect(() => {
     batch.sync(jobs, paused)
@@ -207,6 +210,14 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
                 </>
               )}
           </div>}
+          {!targeted && format !== 'png' && <label className="flex items-center gap-2 whitespace-nowrap text-sm font-medium">
+            {t('长边上限', 'Max long edge')}
+            <select value={maxEdge} disabled={zipping} onChange={event => setMaxEdge(Number(event.currentTarget.value))}
+              className="h-8 rounded-lg border bg-background px-1.5 text-xs font-normal">
+              <option value={0}>{t('保持原尺寸', 'Original size')}</option>
+              {edgeLimits.map(edge => <option key={edge} value={edge}>{edge} px</option>)}
+            </select>
+          </label>}
           <div className="ml-auto flex items-center gap-2">
             <Button disabled={zipping} variant="ghost" size="sm" onClick={onReset} className="text-muted-foreground"><Trash2 />{t('清空', 'Clear')}</Button>
             <Button disabled={zipping} variant="outline" size="sm" onClick={onAdd}><Plus />{t('添加图片', 'Add images')}</Button>
@@ -224,6 +235,8 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
               : t('同格式达标时保留原图。其他图片自动调整画质，必要时缩小尺寸。上限不含 ZIP 外壳。',
                 'Matching files under the limit stay unchanged. Others use adaptive quality and may be resized. ZIP overhead is excluded.'))
             : t('同格式处理后若体积未减小，将保留原图。', 'When the format stays the same, we keep the original if the result is no smaller.')}
+          {!targeted && format !== 'png' && maxEdge > 0 && ' ' + t('长边超过 ' + maxEdge + ' px 的图片会等比缩小，不会保留原图。',
+            'Images with a long edge over ' + maxEdge + ' px are scaled down and never kept as is.')}
         </p>
       </section>
 

@@ -22,7 +22,7 @@ export function buildJobs(files: File[], removed: Set<number>, settings: Setting
   files.forEach((file, id) => {
     if (removed.has(id)) return
     const outputName = uniqueFilename(outputStem(file.name, 'image', 60), extension, used)
-    const key = [id, settings.format, settings.quality, settings.targetBytes].join(':')
+    const key = [id, settings.format, settings.quality, settings.targetBytes, settings.maxEdge].join(':')
     jobs.push({ id, file, outputName, key, settings })
   })
   return jobs

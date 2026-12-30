@@ -3,7 +3,7 @@ import { ImageError } from './errors'
 import { fitBitmap } from '@/lib/sizeTarget'
 
 export type Format = 'webp' | 'jpeg' | 'png'
-export type Settings = { format: Format; quality: number; targetBytes?: number }
+export type Settings = { format: Format; quality: number; targetBytes?: number; maxEdge?: number }
 export type Converted = {
   blob: Blob
   thumbnail: Blob
@@ -77,7 +77,7 @@ async function render(
 }
 
 export async function encodeImage(file: File, settings: Settings, signal?: AbortSignal): Promise<Converted> {
-  const { format, quality, targetBytes } = settings
+  const { format, quality, targetBytes, maxEdge } = settings
   const sourceFormat = await sniffFormat(file)
   const { image, dispose } = await decodeImage(file).catch(() => {
     throw new ImageError('decode')
@@ -109,15 +109,20 @@ export async function encodeImage(file: File, settings: Settings, signal?: Abort
         resized: result.width < width || result.height < height,
       }
     }
+    const longEdge = Math.max(width, height)
+    const resized = format !== 'png' && maxEdge != null && longEdge > maxEdge
+    const outputWidth = resized ? Math.max(1, Math.round(width * maxEdge / longEdge)) : width
+    const outputHeight = resized ? Math.max(1, Math.round(height * maxEdge / longEdge)) : height
     let blob = format === 'png' && sourceFormat === 'png'
       ? file
-      : await render(image, width, height, format, quality)
+      : await render(image, outputWidth, outputHeight, format, quality)
     if (format === 'png') blob = await shrinkPng(blob)
     // Don't enlarge an image when its container already matches the target.
-    const originalKept = format === sourceFormat && blob.size >= file.size
+    // An original over the pixel limit can't be reused, even if it is smaller.
+    const originalKept = !resized && format === sourceFormat && blob.size >= file.size
     if (originalKept) blob = file.slice(0, file.size, 'image/' + format)
     if (targetBytes != null && blob.size > targetBytes) throw new ImageError('pngTarget')
-    return { blob, thumbnail, width, height, originalKept }
+    return { blob, thumbnail, width: outputWidth, height: outputHeight, originalKept, resized }
   } finally {
     dispose()
   }
