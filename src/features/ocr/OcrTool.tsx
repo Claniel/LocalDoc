@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, Copy, Download, FileImage, FileText, LoaderCircle, RefreshCw, RotateCcw, ScanText, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,13 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
   useEffect(()=>onEdited(edited),[onEdited,edited])
   const scanning = typeof status === 'object'
   const multiple = source.count > 1
+  const totals = useMemo(() => pages.reduce((sum, result) => {
+    if (result) {
+      sum.characters += Array.from(result.text).length
+      sum.processed++
+    }
+    return sum
+  }, {characters: 0, processed: 0}), [pages])
   const whole = status === 'complete' && pages.some(p => p?.text.trim())
 
   useEffect(() => {
@@ -132,7 +139,11 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
           {page.method === 'ocr' ? t('中英文 OCR','English + Chinese OCR') : t('PDF 文字层','PDF text')}
         </span>}
         {page && page.text !== page.original && <span>{t('已编辑', 'Edited')}</span>}
-        <span className="ml-auto">{Array.from(page?.text ?? '').length}{t(' 个字符', ' characters')}</span>
+        <span className="ml-auto">{multiple && t('本页：', 'Page: ')}{Array.from(page?.text ?? '').length}{t(' 个字符', ' characters')}</span>
+        {multiple && <span>{status === 'complete'
+          ? t('合计：' + totals.characters + ' 个字符', 'Total: ' + totals.characters + ' characters')
+          : t('部分合计：' + totals.characters + ' 个字符（已处理 ' + totals.processed + '/' + source.count + ' 页）',
+            'Partial total: ' + totals.characters + ' characters (' + totals.processed + '/' + source.count + ' pages processed)')}</span>}
       </div>
       <textarea key={index} spellCheck={false} autoComplete="off" autoCorrect="off" autoCapitalize="off"
         aria-label={t('提取的文字', 'Extracted text')}
