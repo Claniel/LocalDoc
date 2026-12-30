@@ -21,6 +21,11 @@ describe('redaction', () => {
     ['money', '款项为', '100万元'],
     ['money', '总计', '壹仟陆佰元整'],
     ['money', '', 'USD 12.50'],
+    ['money', '', 'USD 1,234,567.00'],
+    ['money', '', '₹12,34,567.00'],
+    ['money', '', '₹1,50,000'],
+    ['money', 'Total ', '₹ 2,50,000.50'],
+    ['money', 'Total ', '12,34,567.00'],
   ])('classifies %s and preserves source offsets for %s%s', (kind, label, token) => {
     expect(detect(label + token + '。')).toEqual([{kind, start: label.length, end: label.length + token.length}])
   })

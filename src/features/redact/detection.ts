@@ -24,9 +24,11 @@ function normalize(line: string) {
     .replace(/(?<=\d)[Il|](?=\d)/g, '1')
 }
 
-const number = String.raw`(?:[+-]\s*)?(?:\d{1,3}(?:,\s*\d{3})+|\d+)(?:\.\s*\d+)?`
+// Indian grouping (12,34,567) goes first so a shorter three-digit match can't win.
+const grouped = String.raw`\d{1,2}(?:,\s*\d{2})+,\s*\d{3}|\d{1,3}(?:,\s*\d{3})+`
+const number = String.raw`(?:[+-]\s*)?(?:${grouped}|\d+)(?:\.\s*\d+)?`
 const unit = String.raw`(?:万|亿|千|百)?\s*(?:人民\s*币|元|圆|美元|港元|欧元|块|RMB|CNY|USD|EUR|HKD)`
-const prefix = String.raw`(?:[￥¥$€£]|人民\s*币|RMB|CNY|USD|EUR|HKD|金额|总价|单价|合计|应付|实付|价款|薪资|工资)\s*[:=]?\s*[￥¥$€£]?`
+const prefix = String.raw`(?:[￥¥$€£₹]|人民\s*币|RMB|CNY|USD|EUR|HKD|金额|总价|单价|合计|应付|实付|价款|薪资|工资)\s*[:=]?\s*[￥¥$€£₹]?`
 
 export function detect(line: string): Match[] {
   const text = normalize(line)
@@ -52,7 +54,7 @@ export function detect(line: string): Match[] {
   add('money', new RegExp(prefix + number + '(?:\\s*' + unit + ')?', 'gi'))
   add('money', new RegExp('(?<![\\d.])' + number + '\\s*' + unit, 'gi'))
   add('money', /[零壹贰叁肆伍陆柒捌玖拾佰仟万亿]+[圆元][零壹贰叁肆伍陆柒捌玖角分整正]*/g)
-  add('money', /(?<![\d.])(?:\d{1,3}(?:,\s*\d{3})+|\d+)\.\s*\d{2}(?![\d.])/g)
+  add('money', new RegExp(String.raw`(?<![\d.])(?:${grouped}|\d+)\.\s*\d{2}(?![\d.])`, 'g'))
   return matches.sort((a, b) => a.start - b.start)
 }
 
