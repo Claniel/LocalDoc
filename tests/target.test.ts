@@ -1,11 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
-import { fitRaster, targetBytes } from '../src/lib/sizeTarget'
+import { fitRaster, overageBytes, targetBytes } from '../src/lib/sizeTarget'
 import { exportDocuments } from '../src/features/pdf/export'
 import { newPages } from '../src/features/pdf/pages'
 import { buildJobs } from '../src/features/images/batch'
 
 describe('size limits', () => {
+  it('reports the exact number of bytes over the export limit before rounding', () => {
+    const limit = targetBytes({ amount: '1', unit: 'MB' })
+    expect(overageBytes(1048576, limit)).toBe(0)
+    expect(overageBytes(1048577, limit)).toBe(1)
+    expect(overageBytes(1048999, limit)).toBe(423)
+  })
+
   it('uses binary units and floors fractional byte counts', () => {
     expect(targetBytes({ amount: '200', unit: 'KB' })).toBe(204800)
     expect(targetBytes({ amount: '.3', unit: 'MB' })).toBe(314572)

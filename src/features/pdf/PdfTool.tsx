@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch'
 import { downloadBlob, formatBytes } from '@/lib/files'
 import { recordTask } from '@/lib/history'
 import { t as translate, useI18n } from '@/lib/i18n'
-import { targetBytes, type SizeInput } from '@/lib/sizeTarget'
+import { overageBytes, targetBytes, type SizeInput } from '@/lib/sizeTarget'
 import { cn } from '@/lib/utils'
 import { PageCard, PdfPreview } from './PageCard'
 import { PdfClient } from './client'
@@ -57,7 +57,7 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
   const [limit, setLimit] = useState<SizeInput>({ amount: '1', unit: 'MB' })
   const cap = compress && targeted ? targetBytes(limit) : undefined
   const controller = useRef<AbortController | null>(null)
-  const [missed, setMissed] = useState<{ group: number; bytes: number; name?: string }>()
+  const [missed, setMissed] = useState<{ group: number; bytes: number; over: number; name?: string }>()
   const [result, setResult] = useState<{ input: number; output: number; count: number }>()
   const [progress, setProgress] = useState<{ completed: number; total: number }>()
   const sensors = useSensors(
@@ -144,10 +144,11 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
     } catch (error) {
       if (client.closed || active.signal.aborted) return
       const miss = error instanceof Error && /^PDF_TARGET_EXCEEDED:(\d+):(\d+)$/.exec(error.message)
-      if (miss) {
+      if (miss && cap) {
         const group = Number(miss[1])
         const name = mode === 'bySource' ? files[groups[group - 1][0].source].name : undefined
-        setMissed({ group, bytes: Number(miss[2]), name })
+        const bytes = Number(miss[2])
+        setMissed({ group, bytes, over: overageBytes(bytes, cap), name })
       }
       else toast.error(explainError(isProtected(error), 'export'))
     } finally {
@@ -318,8 +319,8 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
             {missed && <p role="alert" className="text-sm font-medium text-destructive [overflow-wrap:anywhere]">
               {missed.name && <><bdi>{missed.name}</bdi> · </>}
               {t(
-                `第 ${missed.group} 份 PDF 压缩后为 ${formatBytes(missed.bytes, 2)}，仍超出上限，未导出。请提高上限或拆分为更多文件。`,
-                `PDF ${missed.group} is still over the limit at ${formatBytes(missed.bytes, 2)}. Nothing was exported. Raise the limit or split the document into smaller files.`,
+                `第 ${missed.group} 份 PDF 压缩后为 ${formatBytes(missed.bytes, 2)}，超出 ${missed.over} 字节，未导出。请提高上限或拆分为更多文件。`,
+                `PDF ${missed.group} is ${formatBytes(missed.bytes, 2)} after compression, ${missed.over} ${missed.over === 1 ? 'byte' : 'bytes'} over the limit. Nothing was exported. Raise the limit or split the document into smaller files.`,
               )}
             </p>}
             {result && <p role="status" className="text-sm font-medium text-emerald-700 tabular-nums dark:text-emerald-400">

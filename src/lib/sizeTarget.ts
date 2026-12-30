@@ -1,5 +1,9 @@
 export type SizeInput = { amount: string; unit: 'KB' | 'MB' }
 
+export function overageBytes(bytes: number, limit: number) {
+  return Math.max(0, bytes - limit)
+}
+
 /** Keep limits consistent with formatBytes. Never round the budget upwards. */
 export function targetBytes({ amount, unit }: SizeInput) {
   if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(amount)) return 0
