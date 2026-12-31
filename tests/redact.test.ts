@@ -26,8 +26,22 @@ describe('redaction', () => {
     ['money', '', '₹1,50,000'],
     ['money', 'Total ', '₹ 2,50,000.50'],
     ['money', 'Total ', '12,34,567.00'],
+    ['money', 'Gesamt ', '1.234,56 €'],
+    ['money', 'Total ', '1\u202f234,56\u00a0€'],
+    ['money', 'Totaal ', '€ 1.234,56'],
+    ['money', 'Summe ', '1.234.567,89 EUR'],
+    ['money', 'Fee ', '200,000 €'],
+    ['money', 'Einzelpreis ', '1.012,50'],
+    ['money', 'Einzelpreis ', '12,50'],
   ])('classifies %s and preserves source offsets for %s%s', (kind, label, token) => {
     expect(detect(label + token + '。')).toEqual([{kind, start: label.length, end: label.length + token.length}])
+  })
+
+  it('keeps neighbouring euro amounts apart and leaves percentages and lists alone', () => {
+    const row = '19,00 % 100,00 € 19,00 €'
+    expect(detect(row).map(({ start, end }) => row.slice(start, end))).toEqual(['100,00 €', '19,00 €'])
+    expect(detect('2024 EUR 500')).toEqual([{ kind: 'money', start: 0, end: 12 }])
+    expect(detect('金额100，15天')).toEqual([{ kind: 'money', start: 0, end: 5 }])
   })
 
   it('retains each independent match without matching dates and short numbers', () => {

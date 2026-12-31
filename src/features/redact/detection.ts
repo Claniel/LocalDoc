@@ -15,9 +15,10 @@ export type Rect = { x: number; y: number; w: number; h: number }
 export type Mask = Rect & { kind: Category }
 
 // Keep offsets in the source string, including full-width characters and spaces.
+// A full-width comma stays as it is: unlike an ASCII one it is never a decimal point.
 function normalize(line: string) {
   return line
-    .replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[！-＋－-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .replace(/[‐‑–—−]/g, '-')
     .replace(/[\s\u200b]/g, ' ')
     .replace(/(?<=\d)[Oo](?=\d)/g, '0')
@@ -25,8 +26,13 @@ function normalize(line: string) {
 }
 
 // Indian grouping (12,34,567) goes first so a shorter three-digit match can't win.
-const grouped = String.raw`\d{1,2}(?:,\s*\d{2})+,\s*\d{3}|\d{1,3}(?:,\s*\d{3})+`
+const grouped = String.raw`\d{1,2}(?:[,，]\s*\d{2})+[,，]\s*\d{3}|\d{1,3}(?:[,，]\s*\d{3})+`
 const number = String.raw`(?:[+-]\s*)?(?:${grouped}|\d+)(?:\.\s*\d+)?`
+// Euro amounts also come as 1.234,56 or 1 234,56, with the currency on either side.
+const euroNumber = String.raw`(?:[+-]\s*)?(?:\d{1,3}(?:[. '’]\d{3})+(?!\d)(?:[.,]\d+)?|\d+,(?:\d{1,2}|\d{4,})(?!\d|,\d)|(?:${grouped}|\d+)(?:\.\s*\d+)?)`
+// 2024 EUR 500 can be read both ways. Cover the second number too, unless it has its own € or is a percentage.
+const next = String.raw`(?:\s*\d[\d.,]*(?![\d.,]|\s*(?:€|EUR|欧元|%)))?`
+const euroAmount = String.raw`(?:€|EUR)\s*[:=]?\s*€?\s*${euroNumber}|(?<![\d.,])${euroNumber}\s*(?:€|EUR|欧元)${next}`
 const unit = String.raw`(?:万|亿|千|百)?\s*(?:人民\s*币|元|圆|美元|港元|欧元|块|RMB|CNY|USD|EUR|HKD)`
 const prefix = String.raw`(?:[￥¥$€£₹]|人民\s*币|RMB|CNY|USD|EUR|HKD|金额|总价|单价|合计|应付|实付|价款|薪资|工资)\s*[:=]?\s*[￥¥$€£₹]?`
 
@@ -51,6 +57,8 @@ export function detect(line: string): Match[] {
   add('identity', /(?<!\d)\d(?:[ -]{0,3}\d){16}[ -]{0,3}(?:x|\d(?!\d))(?![ -]\d(?!\d))/gi)
   add('card', /(?<!\d)\d(?:[ -]{0,3}\d){12,18}(?!\d)/g)
   add('phone', /(?<!\d)1[ -]?[3-9](?:[ -]{0,3}\d){9}(?!\d)/g)
+  add('money', new RegExp(euroAmount, 'gi'))
+  add('money', /(?<![\d.,])(?:\d{1,3}(?:[. ]\d{3})+|\d+),\d{2}(?!\d|[.,]\d|\s*%)/g)
   add('money', new RegExp(prefix + number + '(?:\\s*' + unit + ')?', 'gi'))
   add('money', new RegExp('(?<![\\d.])' + number + '\\s*' + unit, 'gi'))
   add('money', /[零壹贰叁肆伍陆柒捌玖拾佰仟万亿]+[圆元][零壹贰叁肆伍陆柒捌玖角分整正]*/g)
