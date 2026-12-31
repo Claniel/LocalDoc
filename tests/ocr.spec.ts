@@ -23,6 +23,7 @@ test('a rejected Japanese model leaves the document and edits intact offline', a
   })
   const field = page.getByRole('textbox', {name: '提取的文字'})
   await expect(field).toHaveValue('Original')
+  await expect(page.getByText('tessdata_fast 88169441')).toBeVisible()
   await field.fill('校对内容')
   await context.setOffline(true)
   const picker = page.waitForEvent('filechooser')

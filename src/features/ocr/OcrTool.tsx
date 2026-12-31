@@ -143,8 +143,8 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
         </div>
         {!mode.japanese && <p className="leading-5 text-muted-foreground">
           {canVerifyModel
-            ? t('可选择本地 tessdata_fast 的 jpn.traineddata 或其 .gz 文件，仅用于当前文件。',
-              'Choose a local tessdata_fast jpn.traineddata or its .gz copy for this file only.')
+            ? t('请选择 FAQ 指定的横排日语模型（tessdata_fast 88169441）。支持 jpn.traineddata 或其 .gz 副本，仅对当前文件生效。',
+              'Use the horizontal Japanese model in the FAQ (tessdata_fast 88169441). Choose jpn.traineddata or its .gz copy for this file only.')
             : t('当前环境无法校验日语模型。请使用新版浏览器通过 HTTPS 或 localhost 访问，或直接打开便携版 LocalDoc.html。',
               'This browser cannot verify Japanese models here. Use HTTPS or localhost in a current browser, or open the portable LocalDoc.html.')}
         </p>}
