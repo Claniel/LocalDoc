@@ -25,8 +25,16 @@ export interface Request {
   workerUrl: string
 }
 
+export interface PdfExportResult {
+  blob: Blob
+  /** Keyed by the original page ID, even when a range includes the same page twice. */
+  printWarnings: Record<string, 'printOnly' | 'unverified'>
+}
+
+type JobResult = number | Blob | PdfExportResult
+
 export type Reply =
-  | { kind: 'result'; value: number | Blob }
+  | { kind: 'result'; value: JobResult }
   | { kind: 'progress'; completed: number; total: number }
   | { kind: 'error'; message: string }
   | { kind: 'fallback' }
@@ -35,7 +43,7 @@ interface Task {
   job: Job
   report?: ReportProgress
   signal?: AbortSignal
-  resolve: (value: number | Blob) => void
+  resolve: (value: JobResult) => void
   reject: (reason: unknown) => void
 }
 
@@ -76,7 +84,7 @@ export class PdfClient {
   }
 
   export(job: ExportJob, report: ReportProgress, signal?: AbortSignal) {
-    return this.submit({ kind: 'export', ...job }, signal, report) as Promise<Blob>
+    return this.submit({ kind: 'export', ...job }, signal, report) as Promise<PdfExportResult>
   }
 
   dispose() {
@@ -88,7 +96,7 @@ export class PdfClient {
   }
 
   private submit(job: Job, signal?: AbortSignal, report?: ReportProgress) {
-    return new Promise<number | Blob>((resolve, reject) => {
+    return new Promise<JobResult>((resolve, reject) => {
       if (this.closed) return reject(canceled())
       this.queue.push({ job, report, signal, resolve, reject })
       void this.drain()

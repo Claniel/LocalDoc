@@ -15,7 +15,7 @@ import { t as translate, useI18n } from '@/lib/i18n'
 import { overageBytes, targetBytes, type SizeInput } from '@/lib/sizeTarget'
 import { cn } from '@/lib/utils'
 import { PageCard, PdfPreview } from './PageCard'
-import { PdfClient } from './client'
+import { PdfClient, type PdfExportResult } from './client'
 import { Annotated, editPages, newPages, planExport, type ExportMode, type PageRef } from './pages'
 
 interface PdfToolProps {
@@ -110,6 +110,10 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
   // Pages whose content could not be flipped without damage. They can only be exported as an image.
   const [unflippable, setUnflippable] = useState<Record<string, boolean>>({})
   const [reviewing, setReviewing] = useState(false)
+  const [printReview, setPrintReview] = useState<{
+    warnings: PdfExportResult['printWarnings']
+    confirm: () => void
+  }>()
 
   const pending = processed < files.length
   const exporting = progress !== undefined
@@ -126,7 +130,7 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
     setMissed(undefined)
     setResult(undefined)
   }, [pages, mode, range, cap])
-  const ready = !!client && !error && !pending && !checking && !exporting && cap !== 0
+  const ready = !!client && !error && !pending && !checking && !exporting && !printReview && cap !== 0
   const exportLabel = mode === 'bySource' && groups.length === 1 ? t('导出压缩 PDF', 'Export compressed PDF')
     : mode === 'merge' ? t('导出合并 PDF', 'Export merged PDF')
     : groups.length > 1 ? t(`导出 ZIP (${groups.length})`, `Export ZIP (${groups.length})`)
@@ -134,6 +138,22 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
   const progressLabel = !progress?.total ? t('正在导出…', 'Exporting…')
     : progress.completed < progress.total ? t(`处理中 ${progress.completed} / ${progress.total}`, `Processing ${progress.completed} / ${progress.total}`)
     : t('正在生成文件…', 'Preparing download…')
+
+  function saveExport(blob: Blob) {
+    const used = new Set(groups.flatMap((group) => group.map((page) => page.source)))
+    const originals = files.filter((_, i) => used.has(i))
+    const inputBytes = totalSize(originals)
+    const base = originals.length === 1 ? originals[0].name.replace(/\.pdf$/i, '') : 'LocalDoc'
+    const suffix = groups.length > 1 ? 'zip' : 'pdf'
+    const outputTitle = mode === 'bySource' ? ''
+      : mode === 'merge' ? translate('-合并', '-merged')
+      : translate('-拆分', '-split')
+    downloadBlob(blob, `${base}${outputTitle}${compress ? translate('-压缩', '-compressed') : ''}.${suffix}`)
+    if (cap) setResult({ input: inputBytes, output: blob.size, count: groups.length })
+    const size = compress ? `${formatBytes(inputBytes)} → ${formatBytes(blob.size)}` : formatBytes(blob.size)
+    toast.success(translate(`已导出 ${groups.length} 个 PDF · ${size}`, `Exported ${groups.length} ${groups.length === 1 ? 'PDF' : 'PDFs'} · ${size}`))
+    void recordTask({ tool: initialTarget ? 'compress' : 'pdf', names: originals.map((file) => file.name), inputBytes, outputBytes: blob.size })
+  }
 
   async function handleExport() {
     if (!ready || !client) return
@@ -144,23 +164,14 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
     setResult(undefined)
     setProgress({ completed: 0, total: 0 })
     try {
-      const used = new Set(groups.flatMap((group) => group.map((page) => page.source)))
-      const originals = files.filter((_, i) => used.has(i))
-      const inputBytes = totalSize(originals)
-      const blob = await client.export({ groups, mode, compress, targetBytes: cap }, (completed, total) => {
+      const { blob, printWarnings } = await client.export({ groups, mode, compress, targetBytes: cap }, (completed, total) => {
         setProgress({ completed, total })
       }, active.signal)
       if (client.closed || active.signal.aborted) return
-      const base = originals.length === 1 ? originals[0].name.replace(/\.pdf$/i, '') : 'LocalDoc'
-      const suffix = groups.length > 1 ? 'zip' : 'pdf'
-      const outputTitle = mode === 'bySource' ? ''
-        : mode === 'merge' ? translate('-合并', '-merged')
-        : translate('-拆分', '-split')
-      downloadBlob(blob, `${base}${outputTitle}${compress ? translate('-压缩', '-compressed') : ''}.${suffix}`)
-      if (cap) setResult({ input: inputBytes, output: blob.size, count: groups.length })
-      const size = compress ? `${formatBytes(inputBytes)} → ${formatBytes(blob.size)}` : formatBytes(blob.size)
-      toast.success(translate(`已导出 ${groups.length} 个 PDF · ${size}`, `Exported ${groups.length} ${groups.length === 1 ? 'PDF' : 'PDFs'} · ${size}`))
-      await recordTask({ tool: initialTarget ? 'compress' : 'pdf', names: originals.map((file) => file.name), inputBytes, outputBytes: blob.size })
+      // Hold the whole PDF or ZIP in memory until confirmed. Back discards it without a history entry.
+      if (Object.keys(printWarnings).length) {
+        setPrintReview({ warnings: printWarnings, confirm: () => saveExport(blob) })
+      } else saveExport(blob)
     } catch (error) {
       if (client.closed || active.signal.aborted) return
       const damaged = error instanceof Error && /^PDF_FLIP_UNSUPPORTED:(.+)$/.exec(error.message)
@@ -183,7 +194,7 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
     }
   }
 
-  // Plain compression turns every page into an image, annotations included.
+  // Plain compression always uses the screen image. Print-only content is checked separately.
   const leftBehind = compress && !targeted ? [] : pages.filter((page) => page.mirror && (annotated[page.id] || unflippable[page.id]))
   const pageNumber = (id: string | number) => pages.findIndex((page) => page.id === id) + 1
   // The warning can be far above the export button, so ask again there about the pages of this export.
@@ -375,11 +386,11 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
             </div>
             <p className="text-xs leading-5 text-amber-800 dark:text-amber-300">
               {targeted ? t(
-                '按每份 PDF 限制大小，不计 ZIP 外壳。优先保留原页面，超限时转为图片，文字将无法复制，链接会失效。请保留原件并检查清晰度。',
-                'The limit applies to each PDF, excluding ZIP overhead. Pages are preserved when possible. Larger files may become images and lose selectable text and links. Keep the original and check readability.',
+                '每份 PDF 单独限大小，不计 ZIP 外壳。优先保留原页。超限转为图片时，文字将无法复制，链接会失效，仅在打印时显示的印章和批注会丢失。请保留原件。',
+                'The limit applies to each PDF, excluding ZIP overhead. If a PDF needs to be converted to images to fit, it loses selectable text, links and print-only stamps and annotations. Keep the original.',
               ) : t(
-                '适合扫描件。压缩会将页面转为图片，文字将无法复制，链接会失效，部分文件可能变大。',
-                'Best for scans. Compression converts pages to images, so you lose selectable text and links. Some files may get larger.',
+                '适合扫描件。压缩会将页面转为图片，仅在打印时显示的印章和批注会丢失，文字将无法复制，链接会失效。部分文件可能变大。',
+                'Best for scans. Compression converts pages to images, removing print-only stamps and annotations, selectable text and links. Some files may get larger.',
               )}
             </p>
             {missed && <p role="alert" className="text-sm font-medium text-destructive [overflow-wrap:anywhere]">
@@ -398,6 +409,43 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
           </>}
         </div>
       )}
+      <Dialog open={!!printReview} onOpenChange={(open) => { if (!open) setPrintReview(undefined) }}>
+        {printReview && <DialogContent>
+          <DialogTitle className="flex items-center gap-2 pr-8 text-base font-semibold">
+            <AlertCircle className="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+            {t('检查仅打印内容', 'Check print-only content')}
+          </DialogTitle>
+          <DialogDescription className="leading-6 text-muted-foreground">
+            {t(
+              '以下页面会转为图片，仅在打印时显示的印章和批注将丢失。如需保留，请返回并使用未压缩的 PDF。',
+              'These pages will be converted to images. Any print-only stamps or annotations will be lost. To keep them, go back and use the uncompressed PDF.',
+            )}
+          </DialogDescription>
+          <ul className="max-h-[36dvh] divide-y overflow-y-auto rounded-lg border bg-muted/40">
+            {pages.map((page, index) => printReview.warnings[page.id] && (
+              <li key={page.id} className="space-y-1 px-3 py-2 [overflow-wrap:anywhere]">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <strong>{t(`第 ${index + 1} 页`, `Page ${index + 1}`)}</strong>
+                  <span className="text-xs text-amber-800 dark:text-amber-300">
+                    {printReview.warnings[page.id] === 'printOnly'
+                      ? t('检测到仅打印内容', 'Print-only content detected')
+                      : t('无法核实打印内容', 'Could not verify print content')}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  <bdi>{files[page.source].name}</bdi> · {t(`原第 ${page.index + 1} 页`, `Original page ${page.index + 1}`)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => setPrintReview(undefined)}>{t('返回', 'Back')}</Button>
+            <Button onClick={() => { setPrintReview(undefined); printReview.confirm() }}>
+              <Download />{t('继续导出', 'Continue export')}
+            </Button>
+          </div>
+        </DialogContent>}
+      </Dialog>
       <Dialog open={reviewing && !exporting} onOpenChange={setReviewing}>
         <DialogContent>
           <DialogTitle className="pr-8 text-base font-semibold">{t('检查翻转的页面', 'Check flipped pages')}</DialogTitle>

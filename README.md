@@ -186,6 +186,8 @@ npm start
 
 只剩一份有效文件时，会直接下载 PDF。「PDF 合并与拆分」仍默认合并。
 
+**合同上有仅在打印时显示的印章或批注？** 普通压缩会把页面转为图片，这些内容会丢失。开启「指定大小」时，只有转成图片的页面有此风险。下载前，LocalDoc 会列出检测到这类内容或无法核实的页面。选择「返回」可取消整次下载，不会写入历史记录。需要保留印章时，请使用未压缩的原件。
+
 ### 限制像素，还是限制文件大小？
 
 **限制像素**　手动调整画质时，选择 JPG 或 WebP，再设置「长边上限」。例如选 1280 px，3000 × 1500 的图片会缩到 1280 × 640，640 × 480 的图片保持原尺寸。超过长边限制时即使原图文件更小，也会导出缩小后的图片。PNG 和「指定大小」模式不使用长边上限。
@@ -421,6 +423,8 @@ Opening `#convert` starts in **Images to PDF**. Existing bookmarks still work. U
 **Batch PDF compression** defaults to **Separate PDFs**. Each document keeps its own edits, including page order, rotations and deletions. Check the output count before exporting. LocalDoc flags unreadable files and skips documents with no pages left. If a PDF exceeds the limit, the batch stops and shows the filename, its position and the exact overage in bytes. Raise the limit or split the document and retry.
 
 Only one PDF left? It downloads directly. ZIP entries use the original names where possible, with numbers added for duplicates. Extract to a new folder to avoid overwriting originals. **PDF Merge & Split** still merges by default.
+
+**Print-only stamps and annotations.** Standard compression turns pages into images, which removes content visible only in print. With **Target size** on, this applies only to pages converted to images. Before downloading, LocalDoc lists affected pages and any it could not verify. Choose **Back** to cancel the entire download without creating a history entry. Use the uncompressed original if you need to keep the stamps.
 
 **Image dimensions.** With **Target size** off, choose JPG or WebP and set **Max long edge**. At 1280 px, a 3000 × 1500 image becomes 1280 × 640. Smaller images keep their dimensions. Images above the cap are resized even when the original file is smaller in bytes. The setting does not apply to PNG or **Target size** mode.
 

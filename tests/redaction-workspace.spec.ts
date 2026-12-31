@@ -158,7 +158,9 @@ test('旧版批量检查的历史仍可查看，窄屏中英文单份模式不�
   }
 })
 
-test('停止 OCR 后提示手工复核，报告和导出都不会把扫描当作完整结果',async({page})=>{
+// The offline cache can serve the OCR worker before page.route gets a chance to pause it.
+const testWithPausedOcr = test.extend({ serviceWorkers: 'block' })
+testWithPausedOcr('停止 OCR 后提示手工复核，报告和导出都不会把扫描当作完整结果',async({page})=>{
   await page.goto('/#redact')
   const scan=await page.evaluate(()=>{
     const c=document.createElement('canvas')

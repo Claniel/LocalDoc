@@ -1,6 +1,6 @@
-import { getDocument, GlobalWorkerOptions, PDFWorker, type PDFDocumentProxy } from 'pdfjs-dist'
+import { getDocument, GlobalWorkerOptions, PDFWorker, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dist'
 import { fitBitmap } from '@/lib/sizeTarget'
-import type { Request } from './client'
+import type { PdfExportResult, Request } from './client'
 import { exportDocuments, type ReportProgress } from './export'
 import { Annotated, type PageRef } from './pages'
 
@@ -28,6 +28,13 @@ function isPrintOnly(flags = 0) {
   // Annotation flags of the PDF specification, which PDF.js does not export.
   const invisible = 1, hidden = 2, print = 4, noView = 32
   return (flags & (invisible | hidden | print | noView)) === (print | noView)
+}
+
+async function annotations(page: PDFPageProxy) {
+  // The default display intent excludes print-only annotations.
+  const all = await page.getAnnotations({ intent: 'any' })
+  if (!all.length) return Annotated.none
+  return all.some(({ annotationFlags }) => isPrintOnly(annotationFlags)) ? Annotated.printOnly : Annotated.shown
 }
 
 export class PdfRuntime {
@@ -79,9 +86,7 @@ export class PdfRuntime {
     }
   }
 
-  private async render(request: Request, ref: PageRef, purpose: 'thumb' | 'preview' | 'compress' | 'flatten', budget?: number, signal?: AbortSignal) {
-    const doc = await this.load(request, ref.source)
-    const page = await doc.getPage(ref.index + 1)
+  private async render(page: PDFPageProxy, ref: PageRef, purpose: 'thumb' | 'preview' | 'compress' | 'flatten', budget?: number, signal?: AbortSignal) {
     const rotation = (page.rotate + ref.turn) % 360
     const { width, height } = page.getViewport({ scale: 1, rotation })
     // A flattened page keeps 300 dpi up to A4, so a scan stays readable.
@@ -112,21 +117,30 @@ export class PdfRuntime {
   async run(request: Request, report: ReportProgress = () => {}, signal?: AbortSignal) {
     const { job, files } = request
     if (job.kind === 'inspect') return (await this.load(request, job.source)).numPages
-    if (job.kind === 'annotations') {
-      const doc = await this.load(request, job.page.source)
-      // The default intent leaves out what is only printed.
-      const all = await (await doc.getPage(job.page.index + 1)).getAnnotations({ intent: 'any' })
-      if (!all.length) return Annotated.none
-      return all.some(({ annotationFlags }) => isPrintOnly(annotationFlags)) ? Annotated.printOnly : Annotated.shown
+    const pageFor = async (ref: PageRef) => (await this.load(request, ref.source)).getPage(ref.index + 1)
+    if (job.kind === 'annotations') return annotations(await pageFor(job.page))
+    if (job.kind === 'thumbnail') {
+      return (await this.render(await pageFor(job.page), job.page, job.large ? 'preview' : 'thumb')).blob
     }
-    if (job.kind === 'thumbnail') return (await this.render(request, job.page, job.large ? 'preview' : 'thumb')).blob
+    const printWarnings: PdfExportResult['printWarnings'] = {}
     const raster = (purpose: 'compress' | 'flatten') => async (ref: PageRef, budget?: number) => {
-      const { blob, width, height } = await this.render(request, ref, purpose, budget, signal)
+      const page = await pageFor(ref)
+      // Only pages actually rasterized by compression lose print-only content.
+      // Explicit flattening has its own warning in the flip controls.
+      if (purpose === 'compress') {
+        try {
+          if (await annotations(page) === Annotated.printOnly) printWarnings[ref.id] = 'printOnly'
+        } catch {
+          printWarnings[ref.id] = 'unverified'
+        }
+      }
+      const { blob, width, height } = await this.render(page, ref, purpose, budget, signal)
       return { bytes: await blob.arrayBuffer(), width, height }
     }
-    return exportDocuments(job.groups, (i) => files[i], job.compress ? raster('compress') : undefined, report, {
+    const blob = await exportDocuments(job.groups, (i) => files[i], job.compress ? raster('compress') : undefined, report, {
       mode: job.mode, targetBytes: job.targetBytes, signal, flatten: raster('flatten'),
     })
+    return { blob, printWarnings }
   }
 
   async dispose() {

@@ -329,19 +329,26 @@ test('a flipped PDF page that cannot be flipped faithfully is only exported as a
   expect(await redColumns(page.getByRole('dialog').locator('img'), 400)).toEqual([345, 365])
 })
 
-test('a print-only stamp on a flipped PDF page is named before the export', async ({ page }) => {
+async function stampedPdf(oversized = false) {
   const doc = await PDFDocument.create()
   const stamped = doc.addPage([400, 300])
+  // Force a 100 KB target to rasterize this page without needing a large image fixture.
+  if (oversized) {
+    const content = doc.context.stream('% padding\n'.repeat(12000) + redBar)
+    stamped.node.set(PDFName.Contents, doc.context.register(content))
+  }
   const appearance = doc.context.register(doc.context.flateStream('0 0 1 rg 0 0 40 20 re f', {
     Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 40, 20],
   }))
   stamped.node.set(PDFName.of('Annots'), doc.context.obj([
     { Type: 'Annot', Subtype: 'Stamp', F: 36, Rect: [20, 20, 60, 40], AP: { N: appearance } },
   ]))
+  return { name: 'stamp.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) }
+}
+
+test('a print-only stamp on a flipped PDF page is named before the export', async ({ page }) => {
   await page.goto('/#pdf')
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'stamp.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()),
-  })
+  await page.locator('input[type=file]').setInputFiles(await stampedPdf())
   await page.getByRole('button', { name: '水平翻转第 1 页', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('仅在打印时显示')
   await page.getByRole('button', { name: '导出合并 PDF', exact: true }).click()
@@ -349,4 +356,66 @@ test('a print-only stamp on a flipped PDF page is named before the export', asyn
   await expect(dialog).toContainText('转为图片则会丢失')
   await dialog.getByRole('button', { name: '返回' }).click()
   await expect(dialog).toBeHidden()
+  await page.getByRole('switch', { name: '压缩 PDF' }).click()
+  await page.getByRole('button', { name: '导出合并 PDF' }).click()
+  await expect(page.getByRole('dialog', { name: '检查仅打印内容' })).toContainText('仅在打印时显示')
+})
+
+test('普通压缩提醒未翻转页的仅打印印章，返回后可排除该页直接导出', async ({ page }) => {
+  await page.goto('/#pdf')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const downloads: string[] = []
+  page.on('download', (file) => downloads.push(file.suggestedFilename()))
+  await page.locator('input[type=file]').setInputFiles([await pdf('clean.pdf', [310]), await stampedPdf()])
+  await page.getByRole('switch', { name: '压缩 PDF' }).click()
+  await button('导出合并 PDF').click()
+  const dialog = page.getByRole('dialog', { name: '检查仅打印内容' })
+  await expect(dialog).toContainText('仅在打印时显示')
+  await expect(dialog).toContainText('第 2 页')
+  await expect(dialog).toContainText('stamp.pdf')
+  await dialog.getByRole('button', { name: '返回' }).click()
+  await expect(dialog).toBeHidden()
+  expect(downloads).toHaveLength(0)
+  await button('按范围拆分').click()
+  await page.getByRole('textbox', { name: '页码范围' }).fill('1')
+  const result = await PDFDocument.load(await download(page, button('导出拆分 PDF')))
+  expect(result.getPages().map(p => p.getWidth())).toEqual([310])
+  expect(downloads).toHaveLength(1)
+})
+
+test('batch PDF compression warns only for rasterized print-only content before downloading a ZIP', async ({ page }) => {
+  await page.goto('/#compress')
+  const stamp = await stampedPdf()
+  await page.locator('input[type=file]').setInputFiles([await pdf('clean.pdf', [310]), stamp])
+  const retained = unzipSync(await download(page, page.getByRole('button', { name: '导出 ZIP (2)' })))
+  expect(Buffer.from(retained['stamp.pdf'])).toEqual(stamp.buffer)
+  await page.getByRole('switch', { name: '指定大小' }).click()
+  await page.locator('.language-switch').click()
+  await page.getByRole('button', { name: 'Export ZIP (2)' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Check print-only content' })
+  await expect(dialog).toHaveAccessibleDescription(/print-only/i)
+  await expect(dialog).toContainText('Page 2')
+  await expect(dialog).toContainText('stamp.pdf')
+  await expect(dialog).not.toContainText('clean.pdf')
+  const compressed = unzipSync(await download(page, dialog.getByRole('button', { name: 'Continue export' })))
+  expect(Object.keys(compressed)).toEqual(['clean.pdf', 'stamp.pdf'])
+  const result = await PDFDocument.load(compressed['stamp.pdf'])
+  expect(result.getPage(0).node.Annots()?.size() ?? 0).toBe(0)
+})
+
+test('指定大小仅提醒确实转为图片的页面，返回后可调高上限保留印章', async ({ page }) => {
+  await page.goto('/#compress')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const large = { ...await stampedPdf(true), name: 'large.pdf' }
+  await page.locator('input[type=file]').setInputFiles([await stampedPdf(), large])
+  await button('100 KB').click()
+  await button('导出 ZIP (2)').click()
+  const dialog = page.getByRole('dialog', { name: '检查仅打印内容' })
+  await expect(dialog).toContainText('large.pdf')
+  await expect(dialog).not.toContainText('stamp.pdf')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await button('1 MB').click()
+  const retained = unzipSync(await download(page, button('导出 ZIP (2)')))
+  expect(Buffer.from(retained['large.pdf'])).toEqual(large.buffer)
 })
