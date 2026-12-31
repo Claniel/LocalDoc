@@ -14,6 +14,7 @@ interface ExportJob {
 
 export type Job =
   | { kind: 'inspect'; source: number }
+  | { kind: 'annotations'; page: PageRef }
   | { kind: 'thumbnail'; page: PageRef; large: boolean }
   | ({ kind: 'export' } & ExportJob)
 
@@ -63,6 +64,11 @@ export class PdfClient {
   inspect(file: File, source: number) {
     this.files[source] = file
     return this.submit({ kind: 'inspect', source }) as Promise<number>
+  }
+
+  /** Count what is drawn on top of the page: links, comments and form fields. */
+  annotations(page: PageRef) {
+    return this.submit({ kind: 'annotations', page }) as Promise<number>
   }
 
   thumbnail(page: PageRef, signal: AbortSignal, large = false) {

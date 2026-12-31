@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { degrees, PDFDocument } from 'pdf-lib'
+import { describe, expect, it, vi } from 'vitest'
+import { decodePDFRawStream, degrees, PDFDict, PDFDocument, PDFName, PDFRawStream, type PDFPage } from 'pdf-lib'
 import { unzipSync } from 'fflate'
 import { editPages, newPages, planExport } from '../src/features/pdf/pages'
 import { exportDocuments } from '../src/features/pdf/export'
@@ -40,6 +40,26 @@ describe('PDF page editing', () => {
     expect(restored.pages[5]).toMatchObject({ id: '0:0', turn: 90 })
     expect(restored.pages[6].id).toBe('1:0')
     expect(pages[0].turn).toBe(0)
+  })
+
+  it('flips what is shown, and a second flip or an undo restores it', () => {
+    const start = { pages, undo: [] }
+    const turned = editPages(start, { type: 'rotate', id: '0:1' })
+    const flipped = editPages(turned, { type: 'mirror', id: '0:1' })
+    expect(flipped.pages[1]).toMatchObject({ turn: 90, mirror: true })
+    expect(flipped.pages.filter((page) => page.mirror)).toHaveLength(1)
+    expect(editPages(flipped, { type: 'mirror', id: '0:1' }).pages[1]).toMatchObject({ turn: 90, mirror: false })
+    expect(editPages(flipped, { type: 'undo' }).pages).toEqual(turned.pages)
+    // Clockwise on screen is counterclockwise under the mirror.
+    expect(editPages(flipped, { type: 'rotate', id: '0:1' }).pages[1]).toMatchObject({ turn: 0, mirror: true })
+  })
+
+  it('forgets the image choice when the flip is taken back', () => {
+    let state = editPages({ pages, undo: [] }, { type: 'mirror', id: '0:0' })
+    state = editPages(state, { type: 'flatten', id: '0:0' })
+    expect(state.pages[0]).toMatchObject({ mirror: true, flatten: true })
+    state = editPages(state, { type: 'mirror', id: '0:0' })
+    expect(state.pages[0]).toMatchObject({ mirror: false, flatten: false })
   })
 })
 
@@ -91,5 +111,74 @@ describe('real PDF export', () => {
     const second = await PDFDocument.load(content['LocalDoc-02.pdf'])
     expect(first.getPages().map((page) => page.getWidth())).toEqual([300, 100])
     expect(second.getPageCount()).toBe(1)
+  })
+
+  function mirrored(page: PDFPage) {
+    const form = page.node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict)?.lookup(PDFName.of('Mirrored'))
+    if (!(form instanceof PDFRawStream)) return
+    return {
+      matrix: form.dict.lookup(PDFName.of('Matrix'))?.toString(),
+      text: new TextDecoder('latin1').decode(decodePDFRawStream(form).decode()),
+    }
+  }
+
+  it('mirrors about the visible box along the axis the reader sees', async () => {
+    const doc = await PDFDocument.create()
+    for (const angle of [0, 90, 180, 270]) {
+      const page = doc.addPage([400, 600])
+      page.setRotation(degrees(angle))
+      page.setCropBox(100, 50, 200, 700)
+      page.drawText('Selectable')
+    }
+    const file = new File([Uint8Array.from(await doc.save())], 'crop.pdf')
+    const pages = newPages(0, 4).map((page) => ({ ...page, turn: 90, mirror: true }))
+    const blob = await exportDocuments([pages], () => file, undefined, () => {})
+    const output = (await PDFDocument.load(await blob.arrayBuffer())).getPages()
+    // The visible box is x 100 to 300 and y 50 to 600.
+    const across = '[ -1 0 0 1 400 0 ]'
+    const down = '[ 1 0 0 -1 0 650 ]'
+    expect(output.map((page) => mirrored(page)?.matrix)).toEqual([across, down, across, down])
+    expect(output.map((page) => page.getRotation().angle)).toEqual([270, 0, 90, 180])
+    for (const page of output) expect(mirrored(page)?.text).toContain('Tj')
+  })
+
+  it('mirrors each copy of a page once and leaves other pages alone', async () => {
+    const file = await source([100, 200])
+    const [a, b] = newPages(0, 2)
+    const flipped = { ...a, mirror: true }
+    const blob = await exportDocuments([[flipped, b, flipped, a]], () => file, undefined, () => {})
+    const output = (await PDFDocument.load(await blob.arrayBuffer())).getPages()
+    expect(output.map((page) => mirrored(page)?.matrix)).toEqual([
+      '[ 1 0 0 -1 0 600 ]', undefined, '[ 1 0 0 -1 0 600 ]', undefined,
+    ])
+    expect(mirrored(output[0])?.text).not.toContain('Mirrored')
+  })
+
+  it('never reuses the original file for a flipped page', async () => {
+    const file = await source([100])
+    const rasterize = vi.fn(async () => { throw new Error('Should not rasterize') })
+    const limits = { targetBytes: 100 * 1024 }
+    const [page] = newPages(0, 1)
+    const flipped = await exportDocuments([[{ ...page, mirror: true }]], () => file, rasterize, () => {}, limits)
+    expect(mirrored((await PDFDocument.load(await flipped.arrayBuffer())).getPage(0))).toBeTruthy()
+    const restored = await exportDocuments([[{ ...page, mirror: false }]], () => file, rasterize, () => {}, limits)
+    expect(new Uint8Array(await restored.arrayBuffer())).toEqual(new Uint8Array(await file.arrayBuffer()))
+  })
+
+  it('turns only the chosen flipped pages into images', async () => {
+    const file = await source([100, 200, 300])
+    const [a, b, c] = newPages(0, 3)
+    // A white 1 x 1 JPEG.
+    const bytes = Uint8Array.from(Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==', 'base64')).buffer
+    const flatten = vi.fn(async () => ({ bytes, width: 600, height: 200 }))
+    const done: number[] = []
+    const pages = [{ ...a, mirror: true }, { ...b, mirror: true, flatten: true }, c]
+    const blob = await exportDocuments([pages], () => file, undefined, (completed) => done.push(completed), { flatten })
+    const output = await PDFDocument.load(await blob.arrayBuffer())
+    expect(output.getPages().map((page) => page.getSize())).toEqual([
+      { width: 100, height: 600 }, { width: 600, height: 200 }, { width: 300, height: 600 },
+    ])
+    expect(flatten).toHaveBeenCalledExactlyOnceWith(pages[1])
+    expect(done.at(-1)).toBe(3)
   })
 })

@@ -92,6 +92,22 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
     }
   }, [files, client])
 
+  // Annotations and form fields are not page content, so a flip leaves them where they are.
+  const [annotated, setAnnotated] = useState<Record<string, boolean>>({})
+  const asked = useRef(new Set<string>())
+  useEffect(() => {
+    if (!client || client.closed) return
+    for (const page of pages) {
+      if (!page.mirror || asked.current.has(page.id)) continue
+      asked.current.add(page.id)
+      // When the check fails, offer the choice anyway.
+      void client.annotations(page).then((count) => count > 0, () => true).then((found) => {
+        if (!client.closed) setAnnotated((known) => ({ ...known, [page.id]: found }))
+      })
+    }
+  }, [pages, client])
+  const checking = pages.some((page) => page.mirror && annotated[page.id] === undefined)
+
   const pending = processed < files.length
   const exporting = progress !== undefined
   const loaded = files.slice(0, processed).filter((_, i) => !failed.some((f) => f.source === i))
@@ -107,7 +123,7 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
     setMissed(undefined)
     setResult(undefined)
   }, [pages, mode, range, cap])
-  const ready = !!client && !error && !pending && !exporting && cap !== 0
+  const ready = !!client && !error && !pending && !checking && !exporting && cap !== 0
   const exportLabel = mode === 'bySource' && groups.length === 1 ? t('导出压缩 PDF', 'Export compressed PDF')
     : mode === 'merge' ? t('导出合并 PDF', 'Export merged PDF')
     : groups.length > 1 ? t(`导出 ZIP (${groups.length})`, `Export ZIP (${groups.length})`)
@@ -157,6 +173,8 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
     }
   }
 
+  // Plain compression turns every page into an image, annotations included.
+  const leftBehind = compress && !targeted ? [] : pages.filter((page) => page.mirror && annotated[page.id])
   const pageNumber = (id: string | number) => pages.findIndex((page) => page.id === id) + 1
   return (
     <section aria-label={t('PDF 页面整理', 'PDF organizer')} className="relative space-y-5">
@@ -191,6 +209,26 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
               <span>{files[source].name} · {explainError(protectedFile, 'inspect')}</span>
             </div>
           ))}
+        </div>
+      )}
+      {!!leftBehind.length && (
+        <div role="alert" className="space-y-2 rounded-lg bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <span>{t(
+              '以下翻转的页面含链接、批注或表单。导出时它们会留在原位，与预览不同。可将该页转为图片，让它们一起翻转，但文字将无法复制，链接和表单会失效。',
+              'These flipped pages have links, comments or form fields. In the export they stay where they were, unlike in the preview. Export the page as an image to flip them too. Its text can then no longer be selected, and links and forms stop working.',
+            )}</span>
+          </div>
+          <div className="flex max-h-40 flex-wrap gap-x-5 gap-y-2 overflow-y-auto pl-6">
+            {leftBehind.map((page) => (
+              <label key={page.id} className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
+                <Switch checked={!!page.flatten} disabled={exporting} onCheckedChange={() => edit({ type: 'flatten', id: page.id })}
+                  aria-label={t(`第 ${pageNumber(page.id)} 页转为图片`, `Export page ${pageNumber(page.id)} as an image`)} />
+                {t(`第 ${pageNumber(page.id)} 页转为图片`, `Page ${pageNumber(page.id)} as an image`)}
+              </label>
+            ))}
+          </div>
         </div>
       )}
       {client && pages.length > 0 && (
@@ -229,6 +267,7 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
                   disabled={exporting}
                   onPreview={() => setPreview(page)}
                   onRotate={() => edit({ type: 'rotate', id: page.id })}
+                  onMirror={() => edit({ type: 'mirror', id: page.id })}
                   onDelete={() => edit({ type: 'delete', id: page.id })}
                 />
               ))}
