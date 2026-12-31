@@ -33,6 +33,12 @@ describe('redaction', () => {
     ['money', 'Fee ', '200,000 €'],
     ['money', 'Einzelpreis ', '1.012,50'],
     ['money', 'Einzelpreis ', '12,50'],
+    ['money', '', '2024 EUR -500'],
+    ['money', '', '2024 EUR: 500'],
+    ['money', '', '2024 EUR 500,5'],
+    ['money', '', '₹12,34, 567.00'],
+    ['money', 'Total ', '12,34, 567.00'],
+    ['money', '', '$1,00'],
   ])('classifies %s and preserves source offsets for %s%s', (kind, label, token) => {
     expect(detect(label + token + '。')).toEqual([{kind, start: label.length, end: label.length + token.length}])
   })
@@ -40,6 +46,7 @@ describe('redaction', () => {
   it('keeps neighbouring euro amounts apart and leaves percentages and lists alone', () => {
     const row = '19,00 % 100,00 € 19,00 €'
     expect(detect(row).map(({ start, end }) => row.slice(start, end))).toEqual(['100,00 €', '19,00 €'])
+    expect(detect('100,00 € 19,00 %')).toEqual([{ kind: 'money', start: 0, end: 8 }])
     expect(detect('2024 EUR 500')).toEqual([{ kind: 'money', start: 0, end: 12 }])
     expect(detect('金额100，15天')).toEqual([{ kind: 'money', start: 0, end: 5 }])
   })

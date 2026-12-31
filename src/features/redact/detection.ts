@@ -30,20 +30,36 @@ const grouped = String.raw`\d{1,2}(?:[,，]\s*\d{2})+[,，]\s*\d{3}|\d{1,3}(?:[,
 const number = String.raw`(?:[+-]\s*)?(?:${grouped}|\d+)(?:\.\s*\d+)?`
 // Euro amounts also come as 1.234,56 or 1 234,56, with the currency on either side.
 const euroNumber = String.raw`(?:[+-]\s*)?(?:\d{1,3}(?:[. '’]\d{3})+(?!\d)(?:[.,]\d+)?|\d+,(?:\d{1,2}|\d{4,})(?!\d|,\d)|(?:${grouped}|\d+)(?:\.\s*\d+)?)`
-// 2024 EUR 500 can be read both ways. Cover the second number too, unless it has its own € or is a percentage.
-const next = String.raw`(?:\s*\d[\d.,]*(?![\d.,]|\s*(?:€|EUR|欧元|%)))?`
-const euroAmount = String.raw`(?:€|EUR)\s*[:=]?\s*€?\s*${euroNumber}|(?<![\d.,])${euroNumber}\s*(?:€|EUR|欧元)${next}`
+const euroFirst = String.raw`(?:€|EUR)\s*[:=]?\s*€?\s*${euroNumber}`
+const euroLast = String.raw`(?<![\d.,])${euroNumber}\s*(?:€|EUR|欧元)`
 const unit = String.raw`(?:万|亿|千|百)?\s*(?:人民\s*币|元|圆|美元|港元|欧元|块|RMB|CNY|USD|EUR|HKD)`
 const prefix = String.raw`(?:[￥¥$€£₹]|人民\s*币|RMB|CNY|USD|EUR|HKD|金额|总价|单价|合计|应付|实付|价款|薪资|工资)\s*[:=]?\s*[￥¥$€£₹]?`
 
 export function detect(line: string): Match[] {
   const text = normalize(line)
   const matches: Match[] = []
+  // Is there a part of an amount between start and end that has no mask yet? Percentages stay visible.
+  const hasMore = (start: number, end: number) => {
+    for (let i = start; i < end; i++) {
+      if (/[\s:=+-]/.test(text[i]) || matches.some((m) => m.start <= i && i < m.end)) continue
+      const percentage = /^[\d.,]+\s*%/.exec(text.slice(i))
+      if (!percentage) return true
+      i += percentage[0].length - 1
+    }
+    return false
+  }
   const add = (kind: Match['kind'], re: RegExp) => {
     for (const match of text.matchAll(re)) {
-      const start = match.index!
-      const end = start + match[0].length
-      if (matches.some((m) => m.start < end && m.end > start)) continue
+      let start = match.index!
+      let end = start + match[0].length
+      const overlapping = matches.filter((m) => m.start < end && m.end > start)
+      if (overlapping.length) {
+        if (kind !== 'money' || overlapping.some((m) => m.kind !== 'money') || !hasMore(start, end)) continue
+        // 2024 EUR 500 can be read both ways: cover both numbers.
+        start = Math.min(start, ...overlapping.map((m) => m.start))
+        end = Math.max(end, ...overlapping.map((m) => m.end))
+        for (const m of overlapping) matches.splice(matches.indexOf(m), 1)
+      }
       const isBank = kind === 'identity' && !/x$/i.test(match[0])
         && /(?:银行卡|卡号|账号|账户|bank|card)[:\s]*$/i.test(text.slice(0, start))
       matches.push({ kind: isBank ? 'card' : kind, start, end })
@@ -57,7 +73,8 @@ export function detect(line: string): Match[] {
   add('identity', /(?<!\d)\d(?:[ -]{0,3}\d){16}[ -]{0,3}(?:x|\d(?!\d))(?![ -]\d(?!\d))/gi)
   add('card', /(?<!\d)\d(?:[ -]{0,3}\d){12,18}(?!\d)/g)
   add('phone', /(?<!\d)1[ -]?[3-9](?:[ -]{0,3}\d){9}(?!\d)/g)
-  add('money', new RegExp(euroAmount, 'gi'))
+  add('money', new RegExp(`${euroFirst}|${euroLast}`, 'gi'))
+  add('money', new RegExp(euroFirst, 'gi'))
   add('money', /(?<![\d.,])(?:\d{1,3}(?:[. ]\d{3})+|\d+),\d{2}(?!\d|[.,]\d|\s*%)/g)
   add('money', new RegExp(prefix + number + '(?:\\s*' + unit + ')?', 'gi'))
   add('money', new RegExp('(?<![\\d.])' + number + '\\s*' + unit, 'gi'))
