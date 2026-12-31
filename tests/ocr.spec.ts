@@ -2,6 +2,28 @@ import { expect, test } from '@playwright/test'
 import { PDFDocument } from 'pdf-lib'
 import { readFile } from 'node:fs/promises'
 
+test('a rejected Japanese model leaves the document and edits intact offline', async ({ page, context }) => {
+  const pdf = await PDFDocument.create()
+  pdf.addPage().drawText('Original')
+  await page.goto('/#ocr')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'sample.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()),
+  })
+  const field = page.getByRole('textbox', {name: '提取的文字'})
+  await expect(field).toHaveValue('Original')
+  await field.fill('校对内容')
+  await context.setOffline(true)
+  const picker = page.waitForEvent('filechooser')
+  await page.getByRole('button', {name: '选择日语模型'}).click()
+  await (await picker).setFiles({
+    name: 'jpn.traineddata.gz', mimeType: 'application/gzip', buffer: Buffer.from([0x1f, 0x8b]),
+  })
+  await expect(page.getByRole('alert')).toContainText('日语模型不可用')
+  await expect(field).toHaveValue('校对内容')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', {name: '选择日语模型'})).toBeEnabled()
+})
+
 test('OCR 优先保留 PDF 文字，逐页编辑、切换语言并按页序复制和导出', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {

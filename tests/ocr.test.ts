@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { gzipSync } from 'node:zlib'
+import * as japanese from '@/features/ocr/japanese'
 import { extractPages, plainText, type Results } from '@/features/ocr/extract'
 import type { Source } from '@/features/redact/source'
 
@@ -16,6 +18,34 @@ function documentWithText(readText: NonNullable<Source['readText']>): Source {
 }
 
 describe('text extraction', () => {
+  it('does not load an OCR worker when all pages have PDF text', async () => {
+    const doc = documentWithText(async () => 'text')
+    const report = vi.fn()
+    const worker = vi.spyOn(japanese, 'japaneseWorker').mockResolvedValue('blob:test')
+    try {
+      await extractPages(doc, true, new AbortController().signal, report, vi.fn(), new Uint8Array([1]))
+      expect(report).toHaveBeenCalledTimes(3)
+      expect(worker).not.toHaveBeenCalled()
+    } finally {
+      worker.mockRestore()
+    }
+  })
+
+  it('releases the local worker URL even when a scan stops early', async () => {
+    const worker = vi.spyOn(japanese, 'japaneseWorker').mockResolvedValue('blob:test')
+    const revoke = vi.spyOn(URL, 'revokeObjectURL')
+    const controller = new AbortController()
+    try {
+      const scan = extractPages(documentWithText(vi.fn()), false, controller.signal,
+        () => controller.abort(), vi.fn(), new Uint8Array([1]))
+      await expect(scan).rejects.toMatchObject({name: 'AbortError'})
+      expect(revoke).toHaveBeenCalledWith('blob:test')
+    } finally {
+      worker.mockRestore()
+      revoke.mockRestore()
+    }
+  })
+
   it('uses OCR only for missing or unreadable text and restores page order', async () => {
     const doc = documentWithText(async i => {
       if (!i) throw new Error('bad font')
@@ -48,5 +78,20 @@ describe('text extraction', () => {
     await expect(extractPages(doc, true, controller.signal, report, vi.fn())).rejects.toMatchObject({name:'AbortError'})
     expect(report).toHaveBeenCalledTimes(1)
     expect(report).toHaveBeenCalledWith(0, {method:'text', text:'Page 1', original:'Page 1'})
+  })
+})
+
+describe('local Japanese model', () => {
+  const { readJapaneseModel } = japanese
+  it('rejects empty, oversized and truncated models', async () => {
+    await expect(readJapaneseModel(new Blob())).rejects.toThrow()
+    await expect(readJapaneseModel(new Blob([new Uint8Array(2471261)]))).rejects.toThrow('size')
+    await expect(readJapaneseModel(new Blob([new Uint8Array([0x1f, 0x8b])]))).rejects.toThrow()
+  })
+
+  it('limits the decompressed size and checks the model contents', async () => {
+    const zipped = gzipSync(new Uint8Array(2471261))
+    await expect(readJapaneseModel(new Blob([zipped]))).rejects.toThrow('too large')
+    await expect(readJapaneseModel(new Blob([new Uint8Array(2471260)]))).rejects.toThrow('Unexpected model')
   })
 })
