@@ -14,6 +14,14 @@ describe('redaction', () => {
     ['email', '邮箱 ', 'demo(@example.com'],
     ['card', '银行卡号：', '6222 8888 8888 8888 888'],
     ['card', '账号：', '622288888888888888'],
+    ['card', 'IBAN ', 'DE89 3704 0044 0532 0130 00'],
+    ['card', 'IBAN: ', 'DE89370400440532013000'],
+    ['card', 'IBAN ', 'DE 89 3704 0044 0532 0130 00'],
+    ['card', 'IBAN ', 'FR76 3000 6000 0112 3456 7890 189'],
+    ['card', 'IBAN ', 'GB29 NWBK 6016 1331 9268 19'],
+    ['card', 'IBAN ', 'NL91-ABNA-0417-1643-00'],
+    ['card', 'IBAN ', 'IT60O0542811101000000123456'],
+    ['card', 'IBAN ', 'BE68\u00a05390\u00a00754\u00a07034'],
     ['money', '价格 ', '￥12,000.00'],
     ['money', 'OCR ', '12, 345. 67'],
     ['money', '', '金额： 37,128.55 元'],
@@ -49,6 +57,15 @@ describe('redaction', () => {
     expect(detect('100,00 € 19,00 %')).toEqual([{ kind: 'money', start: 0, end: 8 }])
     expect(detect('2024 EUR 500')).toEqual([{ kind: 'money', start: 0, end: 12 }])
     expect(detect('金额100，15天')).toEqual([{ kind: 'money', start: 0, end: 5 }])
+  })
+
+  it('masks an IBAN on its own and keeps its neighbours', () => {
+    const found = (line: string) => detect(line).map(({ kind, start, end }) => [kind, line.slice(start, end)])
+    expect(found('IBAN DE89 3704 0044 0532 0130 00 500,00 € BIC COBADEFFXXX'))
+      .toEqual([['card', 'DE89 3704 0044 0532 0130 00'], ['money', '500,00 €']])
+    expect(found('BE68 5390 0754 7034 13812345678')).toEqual([['card', 'BE68 5390 0754 7034'], ['phone', '13812345678']])
+    expect(found('SHOULD BE 110105 19491231 0023')).toEqual([['identity', '110105 19491231 0023']])
+    expect(found('DE 12345 MUSTERSTADT 030 1234567, DE0001346484600000000000000100038')).toEqual([])
   })
 
   it('retains each independent match without matching dates and short numbers', () => {

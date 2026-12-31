@@ -35,8 +35,28 @@ const euroLast = String.raw`(?<![\d.,])${euroNumber}\s*(?:€|EUR|欧元)`
 const unit = String.raw`(?:万|亿|千|百)?\s*(?:人民\s*币|元|圆|美元|港元|欧元|块|RMB|CNY|USD|EUR|HKD)`
 const prefix = String.raw`(?:[￥¥$€£₹]|人民\s*币|RMB|CNY|USD|EUR|HKD|金额|总价|单价|合计|应付|实付|价款|薪资|工资)\s*[:=]?\s*[￥¥$€£₹]?`
 
+// What follows the country code and the two check digits, from the SWIFT IBAN registry: n digits, a letters, c either.
+// A letter that can stand between digits is c, because normalize() reads I and O there as 1 and 0.
+// The checksum isn't verified, so an IBAN with a typo or an OCR error is covered too.
+const ibanLayouts = {
+  n11: 'NO', n12: 'BE', n14: 'DK FI FO GL SD', n15: 'SI', n16: 'AT BA EE LT MN XK', n17: 'HR', n18: 'CR DE ME RS VA',
+  n19: 'AE IL SO TL', n20: 'CZ ES SE SK TN', n21: 'LY PT ST', n22: 'IS', n23: 'BI DJ MR', n24: 'HU PL', n25: 'EG',
+  n2c18: 'SA', n3c10n2: 'MK', n3c13: 'KZ LU', n3c16: 'OM', n4c20: 'LB', n5c12: 'CH LI', n6c16: 'TR', n6c19: 'UA',
+  n7c16: 'GR', n8c12: 'AD', n8c16: 'AL CY', n10c11n2: 'FR MC', n14c15: 'RU', n23c2: 'BR',
+  a2n12: 'FK', a2n16: 'GE', a4n4c18: 'JO YE', a4n5c18: 'MT', a4n6c8: 'BG', a4n10: 'NL', a4n14: 'GB IE', a4n15: 'IQ',
+  a4n16: 'VG', a4n19a3: 'MU', a4n20: 'HN NI SV', a4n20a3: 'SC', a4c13: 'LV', a4c14: 'BH', a4c15: 'GI', a4c16: 'PK RO',
+  a4c20: 'AZ', a4c21: 'PS QA', a4c22: 'KW', a4c24: 'LC',
+  c1n10c12: 'IT SM', c4n4c16: 'BY', c4n20: 'DO', c20: 'MD', c24: 'GT',
+}
+const ibanClass = { n: '\\d', a: '[A-Z]', c: '[A-Z\\d]' }
+const ibanFormats = Object.entries(ibanLayouts).map(([layout, countries]) => {
+  const rest = `n2${layout}`.replace(/([nac])(\d+)/g, (_, type: keyof typeof ibanClass, count) => `(?:[ -]{0,3}${ibanClass[type]}){${count}}`)
+  return `(?:${countries.replaceAll(' ', '|')})${rest}`
+})
+const iban = new RegExp(`(?<![A-Za-z0-9])(?:${ibanFormats.join('|')})(?![A-Za-z0-9])`, 'g')
+
 export function detect(line: string): Match[] {
-  const text = normalize(line)
+  let text = normalize(line)
   const matches: Match[] = []
   // Is there a part of an amount between start and end that has no mask yet? Percentages stay visible.
   const hasMore = (start: number, end: number) => {
@@ -68,6 +88,15 @@ export function detect(line: string): Match[] {
 
   if (text.includes('@')) {
     add('email', /[a-z0-9_%+-]+(?:\s*\.\s*[a-z0-9_%+-]+)*\s*(?:\(\s*)?@\s*[a-z0-9-]+(?:\s*\.\s*[a-z0-9-]+)*\s*\.\s*[a-z]{2,}/gi)
+  }
+  for (const { 0: found, index: start } of text.matchAll(iban)) {
+    const end = start + found.length
+    // "BE 110105 19491231 0023" is a word and an ID, not a Belgian IBAN and another number.
+    const isWord = /^..[ -](?:[ -]*\d){13,18}$/.test(found) && /^[ -]{0,3}\d/.test(text.slice(end))
+    if (isWord || matches.some((m) => m.start < end && m.end > start)) continue
+    matches.push({ kind: 'card', start, end })
+    // Keep the rules below from finding an ID, a card or an amount in its digits.
+    text = text.slice(0, start) + '#'.repeat(found.length) + text.slice(end)
   }
   add('phone', /(?<!\d)\+?86[ -]?1[ -]?[3-9](?:[ -]?\d){9}(?!\d)/g)
   add('identity', /(?<!\d)\d(?:[ -]{0,3}\d){16}[ -]{0,3}(?:x|\d(?!\d))(?![ -]\d(?!\d))/gi)
