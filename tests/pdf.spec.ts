@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { degrees, PDFDocument, PDFName, PDFString, rgb } from 'pdf-lib'
 import { unzipSync } from 'fflate'
+import { predictedStream } from './pdf-fixtures'
 
 test.use({ viewport: { width: 1360, height: 900 } })
 
@@ -231,7 +232,12 @@ test('flipped PDF pages with annotations warn and can be exported as images', as
   await expect(warning).toContainText('链接、批注或表单')
   await expect(warning.getByRole('switch')).toHaveCount(2)
   await warning.getByRole('switch', { name: '第 2 页转为图片' }).click()
-  const result = await PDFDocument.load(await download(page, button('导出合并 PDF')))
+  // The warning can be out of sight, so the export asks about the pages again.
+  await button('导出合并 PDF').click()
+  const dialog = page.getByRole('dialog', { name: '检查翻转的页面' })
+  await expect(dialog.getByRole('switch', { name: '第 1 页转为图片' })).not.toBeChecked()
+  await expect(dialog.getByRole('switch', { name: '第 2 页转为图片' })).toBeChecked()
+  const result = await PDFDocument.load(await download(page, dialog.getByRole('button', { name: '继续导出' })))
   expect(result.getPages().map((p) => p.node.Annots()?.size() ?? 0)).toEqual([1, 0])
   expect(result.getPage(1).getSize()).toEqual({ width: 400, height: 300 })
   // Compression turns every page into an image, so there is nothing left to choose.
@@ -241,4 +247,106 @@ test('flipped PDF pages with annotations warn and can be exported as images', as
   await button('水平翻转第 1 页').click()
   await button('水平翻转第 2 页').click()
   await expect(warning).toHaveCount(0)
+})
+
+const redBar = '1 0 0 rg 35 100 20 40 re f'
+
+/** The first and last column of the red pixels in an image, as points of a page of the given width. */
+function redColumns(image: Locator, width: number) {
+  return image.evaluate(async (img: HTMLImageElement, points) => {
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = img.naturalWidth
+    canvas.height = img.naturalHeight
+    const context = canvas.getContext('2d')!
+    context.drawImage(img, 0, 0)
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+    let first = Infinity, last = -Infinity
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] < 200 || data[i + 1] > 80 || data[i + 2] > 80) continue
+      const x = i / 4 % canvas.width
+      first = Math.min(first, x)
+      last = Math.max(last, x + 1)
+    }
+    return [first, last].map((x) => Math.round(x / canvas.width * points))
+  }, width)
+}
+
+test('flipped PDF pages keep their content with swapped boxes and predictor streams', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  const cropped = doc.addPage([400, 300])
+  cropped.node.set(PDFName.of('CropBox'), doc.context.obj([220, 25, 20, 225]))
+  cropped.node.set(PDFName.Contents, doc.context.register(doc.context.flateStream(redBar)))
+  const encoded = doc.addPage([400, 300])
+  encoded.node.set(PDFName.Contents, doc.context.register(predictedStream(doc, redBar)))
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const columns = async () => {
+    const result: number[][] = []
+    for (const [i, width] of [200, 400].entries()) {
+      await button(`预览第 ${i + 1} 页`).click()
+      const image = page.getByRole('dialog').locator('img')
+      await expect(image).toBeVisible()
+      result.push(await redColumns(image, width))
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toBeHidden()
+    }
+    return result
+  }
+  await page.goto('/#pdf')
+  const input = page.locator('input[type=file]')
+  await input.setInputFiles({ name: 'boxes.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) })
+  await expect(page.locator('article img')).toHaveCount(2)
+  expect(await columns()).toEqual([[15, 35], [35, 55]])
+  await button('水平翻转第 1 页').click()
+  await button('水平翻转第 2 页').click()
+  const flipped = await download(page, button('导出合并 PDF'))
+  await button('清空').click()
+  await input.setInputFiles({ name: 'flipped.pdf', mimeType: 'application/pdf', buffer: flipped })
+  await expect(page.locator('article img')).toHaveCount(2)
+  expect(await columns()).toEqual([[165, 185], [345, 365]])
+})
+
+test('a flipped PDF page that cannot be flipped faithfully is only exported as an image', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  const split = doc.addPage([400, 300])
+  const parts = ['1 0 0 rg', '35 100 20 40 re f'].map((text) => doc.context.register(predictedStream(doc, text)))
+  split.node.set(PDFName.Contents, doc.context.obj(parts))
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.goto('/#pdf')
+  const input = page.locator('input[type=file]')
+  await input.setInputFiles({ name: 'split.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) })
+  await expect(page.locator('article img')).toHaveCount(1)
+  await button('水平翻转第 1 页').click()
+  await button('导出合并 PDF').click()
+  const dialog = page.getByRole('dialog', { name: '检查翻转的页面' })
+  await expect(dialog).toContainText('只能转为图片')
+  await expect(dialog.getByRole('button', { name: '继续导出' })).toBeDisabled()
+  await dialog.getByRole('switch', { name: '第 1 页转为图片' }).click()
+  const flipped = await download(page, dialog.getByRole('button', { name: '继续导出' }))
+  await button('清空').click()
+  await input.setInputFiles({ name: 'flipped.pdf', mimeType: 'application/pdf', buffer: flipped })
+  await button('预览第 1 页').click()
+  expect(await redColumns(page.getByRole('dialog').locator('img'), 400)).toEqual([345, 365])
+})
+
+test('a print-only stamp on a flipped PDF page is named before the export', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  const stamped = doc.addPage([400, 300])
+  const appearance = doc.context.register(doc.context.flateStream('0 0 1 rg 0 0 40 20 re f', {
+    Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 40, 20],
+  }))
+  stamped.node.set(PDFName.of('Annots'), doc.context.obj([
+    { Type: 'Annot', Subtype: 'Stamp', F: 36, Rect: [20, 20, 60, 40], AP: { N: appearance } },
+  ]))
+  await page.goto('/#pdf')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'stamp.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()),
+  })
+  await page.getByRole('button', { name: '水平翻转第 1 页', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('仅在打印时显示')
+  await page.getByRole('button', { name: '导出合并 PDF', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '检查翻转的页面' })
+  await expect(dialog).toContainText('转为图片则会丢失')
+  await dialog.getByRole('button', { name: '返回' }).click()
+  await expect(dialog).toBeHidden()
 })

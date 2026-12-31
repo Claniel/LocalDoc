@@ -1,4 +1,6 @@
-import { decodePDFRawStream, degrees, PDFArray, PDFDocument, PDFName, PDFRawStream, PDFStream, type PDFPage } from 'pdf-lib'
+import {
+  decodePDFRawStream, degrees, PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFStream, type PDFPage,
+} from 'pdf-lib'
 import { Zip, ZipPassThrough } from 'fflate'
 import { outputStem, uniqueFilename } from '@/lib/files'
 import type { ExportMode, PageRef } from './pages'
@@ -21,22 +23,50 @@ function blobPart(bytes: Uint8Array): ArrayBuffer {
   return Uint8Array.from(bytes).buffer
 }
 
-/** Join the content streams of a page. A token never spans two of them, so a line break is safe. */
+/** pdf-lib inflates a stream but does not undo a predictor, so such bytes would be wrong. */
+function hasPredictor(stream: PDFRawStream) {
+  const parms = stream.dict.lookup(PDFName.of('DecodeParms'))
+  const all = parms instanceof PDFArray ? Array.from({ length: parms.size() }, (_, i) => parms.lookup(i)) : [parms]
+  return all.some((entry) => {
+    const predictor = entry instanceof PDFDict ? entry.lookup(PDFName.of('Predictor')) : undefined
+    return predictor instanceof PDFNumber && predictor.asNumber() > 1
+  })
+}
+
+function decode(stream: PDFStream) {
+  if (!(stream instanceof PDFRawStream) || hasPredictor(stream)) throw new Error('PDF_CONTENT_UNSUPPORTED')
+  return decodePDFRawStream(stream).decode()
+}
+
+/**
+ * The content of a page as one stream. A single stream keeps its encoded bytes and parameters.
+ * Several are decoded and joined. A token never spans two of them, so a line break is safe.
+ */
 function pageContent(page: PDFPage) {
+  const { context } = page.doc
   const contents = page.node.Contents()
-  const streams = contents instanceof PDFArray
+  const streams = (contents instanceof PDFArray
     ? Array.from({ length: contents.size() }, (_, i) => contents.lookupMaybe(i, PDFStream))
-    : [contents]
-  const parts = streams.map((stream) => (
-    stream instanceof PDFRawStream ? decodePDFRawStream(stream).decode() : new Uint8Array()
-  ))
+    : [contents]).filter((stream) => stream !== undefined)
+  if (streams.length === 1 && streams[0] instanceof PDFRawStream) {
+    return PDFRawStream.of(streams[0].dict.clone(context), streams[0].contents)
+  }
+  const parts = streams.map(decode)
   const joined = new Uint8Array(parts.reduce((sum, part) => sum + part.length + 1, 0)).fill(10)
   let offset = 0
   for (const part of parts) {
     joined.set(part, offset)
     offset += part.length + 1
   }
-  return joined
+  return context.flateStream(joined)
+}
+
+/** The corners of a box may be stored in any order. */
+function edges({ x, y, width, height }: { x: number; y: number; width: number; height: number }) {
+  return {
+    x: [Math.min(x, x + width), Math.max(x, x + width)],
+    y: [Math.min(y, y + height), Math.max(y, y + height)],
+  }
 }
 
 /**
@@ -46,24 +76,27 @@ function pageContent(page: PDFPage) {
  */
 function mirrorPage(page: PDFPage) {
   const { context } = page.doc
-  const media = page.getMediaBox()
-  const crop = page.getCropBox()
+  const media = edges(page.getMediaBox())
+  const crop = edges(page.getCropBox())
   // Viewers show the part of the crop box that is inside the media box. Mirror about its middle.
-  const ends = (at: 'x' | 'y', size: 'width' | 'height') => {
-    const from = Math.max(media[at], crop[at])
-    const to = Math.min(media[at] + media[size], crop[at] + crop[size])
-    return from < to ? from + to : media[at] * 2 + media[size]
+  const ends = (axis: 'x' | 'y') => {
+    const from = Math.max(media[axis][0], crop[axis][0])
+    const to = Math.min(media[axis][1], crop[axis][1])
+    return from < to ? from + to : media[axis][0] + media[axis][1]
   }
   const sideways = page.getRotation().angle % 180 !== 0
   const group = page.node.get(PDFName.of('Group'))
-  const form = context.register(context.flateStream(pageContent(page), {
+  const content = pageContent(page)
+  const entries = context.obj({
     Type: 'XObject',
     Subtype: 'Form',
-    BBox: [media.x, media.y, media.x + media.width, media.y + media.height],
-    Matrix: sideways ? [1, 0, 0, -1, 0, ends('y', 'height')] : [-1, 0, 0, 1, ends('x', 'width'), 0],
+    BBox: [media.x[0], media.y[0], media.x[1], media.y[1]],
+    Matrix: sideways ? [1, 0, 0, -1, 0, ends('y')] : [-1, 0, 0, 1, ends('x'), 0],
     Resources: page.node.Resources() ?? {},
     ...(group && { Group: group }),
-  }))
+  })
+  for (const [key, value] of entries.entries()) content.dict.set(key, value)
+  const form = context.register(content)
   // Copies of one page share these objects, so replace them instead of editing them.
   page.node.set(PDFName.Contents, context.register(context.flateStream('/Mirrored Do')))
   page.node.set(PDFName.Resources, context.obj({ XObject: { Mirrored: form } }))
@@ -99,7 +132,13 @@ async function copyPages(
       const page = copied[i]
       const { turn, mirror } = pages[position]
       // A viewer turns the page after its content is mirrored, so the turn goes the other way.
-      if (mirror) mirrorPage(page)
+      if (mirror) {
+        try {
+          mirrorPage(page)
+        } catch {
+          throw new Error(`PDF_FLIP_UNSUPPORTED:${pages[position].id}`)
+        }
+      }
       if (turn) page.setRotation(degrees((page.getRotation().angle + (mirror ? 360 - turn : turn)) % 360))
       ordered[position] = page
     })

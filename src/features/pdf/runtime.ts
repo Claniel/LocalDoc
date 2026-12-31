@@ -2,7 +2,7 @@ import { getDocument, GlobalWorkerOptions, PDFWorker, type PDFDocumentProxy } fr
 import { fitBitmap } from '@/lib/sizeTarget'
 import type { Request } from './client'
 import { exportDocuments, type ReportProgress } from './export'
-import type { PageRef } from './pages'
+import { Annotated, type PageRef } from './pages'
 
 const offThread = typeof document === 'undefined'
 
@@ -21,6 +21,13 @@ function jpeg(canvas: OffscreenCanvas | HTMLCanvasElement, quality: number): Pro
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('PDF_PAGE_ENCODING_FAILED')), 'image/jpeg', quality)
   })
+}
+
+/** Printed but never shown on screen, so a rendered image of the page leaves it out. */
+function isPrintOnly(flags = 0) {
+  // Annotation flags of the PDF specification, which PDF.js does not export.
+  const invisible = 1, hidden = 2, print = 4, noView = 32
+  return (flags & (invisible | hidden | print | noView)) === (print | noView)
 }
 
 export class PdfRuntime {
@@ -107,7 +114,10 @@ export class PdfRuntime {
     if (job.kind === 'inspect') return (await this.load(request, job.source)).numPages
     if (job.kind === 'annotations') {
       const doc = await this.load(request, job.page.source)
-      return (await (await doc.getPage(job.page.index + 1)).getAnnotations()).length
+      // The default intent leaves out what is only printed.
+      const all = await (await doc.getPage(job.page.index + 1)).getAnnotations({ intent: 'any' })
+      if (!all.length) return Annotated.none
+      return all.some(({ annotationFlags }) => isPrintOnly(annotationFlags)) ? Annotated.printOnly : Annotated.shown
     }
     if (job.kind === 'thumbnail') return (await this.render(request, job.page, job.large ? 'preview' : 'thumb')).blob
     const raster = (purpose: 'compress' | 'flatten') => async (ref: PageRef, budget?: number) => {

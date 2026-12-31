@@ -3,7 +3,7 @@ import RenderWorker from '../../workers/pdf.worker?worker'
 import { t } from '@/lib/i18n'
 import type { PdfRuntime } from './runtime'
 import type { ReportProgress } from './export'
-import type { ExportMode, PageRef } from './pages'
+import type { Annotated, ExportMode, PageRef } from './pages'
 
 interface ExportJob {
   mode: ExportMode
@@ -66,9 +66,9 @@ export class PdfClient {
     return this.submit({ kind: 'inspect', source }) as Promise<number>
   }
 
-  /** Count what is drawn on top of the page: links, comments and form fields. */
+  /** What is drawn on top of the page: links, comments and form fields. */
   annotations(page: PageRef) {
-    return this.submit({ kind: 'annotations', page }) as Promise<number>
+    return this.submit({ kind: 'annotations', page }) as Promise<Annotated>
   }
 
   thumbnail(page: PageRef, signal: AbortSignal, large = false) {

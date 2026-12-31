@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { decodePDFRawStream, degrees, PDFDict, PDFDocument, PDFName, PDFRawStream, type PDFPage } from 'pdf-lib'
+import { decodePDFRawStream, degrees, type PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, type PDFPage } from 'pdf-lib'
 import { unzipSync } from 'fflate'
 import { editPages, newPages, planExport } from '../src/features/pdf/pages'
 import { exportDocuments } from '../src/features/pdf/export'
+import { predictedStream } from './pdf-fixtures'
+
+/** A white 1 x 1 JPEG. */
+const whiteJpeg = Uint8Array.from(Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==', 'base64')).buffer
 
 describe('PDF page editing', () => {
   const pages = newPages(0, 6)
@@ -142,6 +146,52 @@ describe('real PDF export', () => {
     for (const page of output) expect(mirrored(page)?.text).toContain('Tj')
   })
 
+  it('mirrors about the same middle when the corners of the boxes are swapped', async () => {
+    const doc = await PDFDocument.create()
+    for (const [media, crop] of [[[0, 0, 400, 300], [220, 25, 20, 225]], [[400, 300, 0, 0], [20, 225, 220, 25]]]) {
+      const page = doc.addPage()
+      page.node.set(PDFName.of('MediaBox'), doc.context.obj(media))
+      page.node.set(PDFName.of('CropBox'), doc.context.obj(crop))
+      page.drawText('Selectable')
+    }
+    const file = new File([Uint8Array.from(await doc.save())], 'boxes.pdf')
+    const pages = newPages(0, 2).map((page) => ({ ...page, mirror: true }))
+    const blob = await exportDocuments([pages], () => file, undefined, () => {})
+    for (const page of (await PDFDocument.load(await blob.arrayBuffer())).getPages()) {
+      expect(mirrored(page)?.matrix).toBe('[ -1 0 0 1 240 0 ]')
+      const form = page.node.Resources()!.lookup(PDFName.of('XObject'), PDFDict).lookup(PDFName.of('Mirrored')) as PDFRawStream
+      expect(form.dict.lookup(PDFName.of('BBox'))?.toString()).toBe('[ 0 0 400 300 ]')
+    }
+  })
+
+  /** One page whose content is split into streams with a PNG Up predictor. */
+  async function predicted(...contents: string[]) {
+    const doc = await PDFDocument.create()
+    const page = doc.addPage([400, 300])
+    page.node.set(PDFName.Contents, doc.context.obj(contents.map((text) => doc.context.register(predictedStream(doc, text)))))
+    return new File([Uint8Array.from(await doc.save())], 'predictor.pdf')
+  }
+
+  it('keeps the encoded bytes and parameters of a single stream', async () => {
+    const file = await predicted('1 0 0 rg 35 100 20 40 re f')
+    const [page] = newPages(0, 1)
+    const blob = await exportDocuments([[{ ...page, mirror: true }]], () => file, undefined, () => {})
+    const [before, after] = await Promise.all([file, blob].map(async (data) => PDFDocument.load(await data.arrayBuffer())))
+    const original = before.getPage(0).node.Contents() as PDFArray
+    const form = after.getPage(0).node.Resources()!.lookup(PDFName.of('XObject'), PDFDict).lookup(PDFName.of('Mirrored')) as PDFRawStream
+    expect(form.contents).toEqual((original.lookup(0) as PDFRawStream).contents)
+    expect(form.dict.lookup(PDFName.of('DecodeParms'))?.toString()).toContain('/Predictor 12')
+  })
+
+  it('stops when streams cannot be joined faithfully, and exports the page as an image instead', async () => {
+    const file = await predicted('1 0 0 rg', '35 100 20 40 re f')
+    const page = { ...newPages(0, 1)[0], mirror: true }
+    await expect(exportDocuments([[page]], () => file, undefined, () => {})).rejects.toThrow('PDF_FLIP_UNSUPPORTED:0:0')
+    const flatten = vi.fn(async () => ({ bytes: whiteJpeg, width: 400, height: 300 }))
+    const blob = await exportDocuments([[{ ...page, flatten: true }]], () => file, undefined, () => {}, { flatten })
+    expect((await PDFDocument.load(await blob.arrayBuffer())).getPageCount()).toBe(1)
+  })
+
   it('mirrors each copy of a page once and leaves other pages alone', async () => {
     const file = await source([100, 200])
     const [a, b] = newPages(0, 2)
@@ -168,9 +218,7 @@ describe('real PDF export', () => {
   it('turns only the chosen flipped pages into images', async () => {
     const file = await source([100, 200, 300])
     const [a, b, c] = newPages(0, 3)
-    // A white 1 x 1 JPEG.
-    const bytes = Uint8Array.from(Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==', 'base64')).buffer
-    const flatten = vi.fn(async () => ({ bytes, width: 600, height: 200 }))
+    const flatten = vi.fn(async () => ({ bytes: whiteJpeg, width: 600, height: 200 }))
     const done: number[] = []
     const pages = [{ ...a, mirror: true }, { ...b, mirror: true, flatten: true }, c]
     const blob = await exportDocuments([pages], () => file, undefined, (completed) => done.push(completed), { flatten })

@@ -14,6 +14,10 @@ export interface PageRef {
   flatten?: boolean
 }
 
+/** Whether a page has annotations or form fields, and whether some of them only show in print. */
+export const Annotated = { none: 0, shown: 1, printOnly: 2 } as const
+export type Annotated = typeof Annotated[keyof typeof Annotated]
+
 export type ExportMode = 'merge' | 'bySource' | 'ranges' | 'single'
 
 export interface ExportPlan {
