@@ -1,6 +1,6 @@
 import { chromium, expect } from '@playwright/test'
 import { unzipSync } from 'fflate'
-import { PDFDocument, rgb } from 'pdf-lib'
+import { PDFDocument, PDFName, rgb } from 'pdf-lib'
 import pngjs from 'pngjs'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, rmdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -42,12 +42,34 @@ try {
   await nav('PDF Merge & Split')
   await sample()
   await page.waitForFunction(() => [...document.querySelectorAll('article img')].filter(el => el.naturalWidth).length === 6)
+  await button('Flip page 1 horizontally').click()
+  await selected('Flip page 1 horizontally')
   await button('Split by range').click()
   await page.getByRole('textbox', {name:'Page ranges'}).fill('1-3,4+6')
   const pdfs = Object.values(unzipSync(await download('Export ZIP (2)')))
   assert.equal(pdfs.length,2)
   assert.ok(pdfs.every(bytes => Buffer.from(bytes).toString('ascii',0,5) === '%PDF-'))
-  console.log('PDF thumbnails and ZIP passed')
+  await button('Clear').click()
+  // An unflipped invoice with a stamp that only appears in print (Print + NoView).
+  const invoice = await PDFDocument.create()
+  const sheet = invoice.addPage([400,300])
+  sheet.drawText('1.234,56 €',{x:40,y:180,size:24})
+  const appearance = invoice.context.register(invoice.context.flateStream('0 0 1 rg 0 0 40 20 re f',{
+    Type:'XObject',Subtype:'Form',BBox:[0,0,40,20],
+  }))
+  sheet.node.set(PDFName.of('Annots'),invoice.context.obj([
+    {Type:'Annot',Subtype:'Stamp',F:36,Rect:[20,20,60,40],AP:{N:appearance}},
+  ]))
+  const invoiceFile = {name:'invoice.pdf',mimeType:'application/pdf',buffer:Buffer.from(await invoice.save())}
+  await page.locator('input[type=file]').setInputFiles(invoiceFile)
+  await page.getByRole('switch',{name:'Compress PDF',exact:true}).click()
+  await button('Export merged PDF').click()
+  const warning = page.getByRole('dialog',{name:'Check print-only content'})
+  await expect(warning).toContainText('invoice.pdf')
+  await expect(warning).toContainText('Print-only content detected')
+  await warning.getByRole('button',{name:'Back'}).click()
+  await expect(warning).toBeHidden()
+  console.log('PDF thumbnails, horizontal flip, ZIP and print-only stamp warning passed')
   await nav('Image & PDF Compressor')
   await selected('Image compression')
   await sample()
@@ -81,7 +103,10 @@ try {
   await expect(redactFormat).toHaveValue('pdf')
   assert.equal((await download('Export redacted PDF')).toString('ascii',0,5),'%PDF-')
   await button('Close file').click()
-  console.log('Redacted PDF passed')
+  await page.locator('input[type=file]').setInputFiles(invoiceFile)
+  await expect(page.getByRole('button',{name:/Remove mask · Amount/})).toHaveCount(1)
+  await button('Close file').click()
+  console.log('Redacted PDF and European euro amount detection passed')
   const bytes = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
     canvas.width=1100;canvas.height=160
@@ -218,6 +243,7 @@ try {
   await sample()
   const result=page.getByRole('textbox',{name:'Extracted text'})
   await result.waitFor({timeout:45000})
+  await expect(page.getByText('tessdata_fast 88169441')).toBeVisible()
   await button('Export TXT').click({trial:true,timeout:45000})
   assert.match((await download('Export TXT')).toString('utf8'),/13800138000/)
   console.log('Target PDF compression, both conversions, watermarks and OCR text export passed')

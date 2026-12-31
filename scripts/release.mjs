@@ -38,9 +38,15 @@ const portable = {
 副本默认按编号命名。检查报告和新增脱敏历史只用编号。旧记录和其他工具可能保留原文件名。
 批量执行「脱敏并清理」会跳过整份没有遮罩的文件。「仅清理元数据」不会打码，所有可见内容都会保留。
 两种方式都会重绘页面，PDF 副本无法保留可复制文字、链接、交互表单或数字签名。请保存好原件。
-核对印度卢比金额时，确认遮罩从 ₹ 一直盖到最后一位。扫描件可能漏读，请手动补框并检查导出件。
+核对金额时，检查 1.234,56 € 和 ₹12,34,567.00 等金额是否从货币符号到最后一位都已遮住。扫描件可能漏读，请逐页复核。
 
 「OCR 文字提取」同时显示本页和已处理页面的字符数。编辑后合计自动更新，停止扫描后只统计已处理页。
+内置中英文识别。横排日语可选用本机的 jpn.traineddata 或其 gzip 副本，需另行准备指定版本。
+等首次扫描结束或停止后，点「选择日语模型」。关闭或更换文件会恢复内置中英文。
+模型说明与下载链接 https://github.com/liuguowei4/LocalDoc/blob/v${version}/docs/FAQ.md#zh
+
+在「PDF 合并与拆分」中，可点「水平翻转」纠正反向扫描件。链接、批注和表单可能留在原位。
+压缩时，转为图片的页面会丢失仅在打印时显示的印章和批注。下载前请核对提示，需要保留时请返回并使用原件。
 
 水印和单份脱敏默认将全部页面导出为一份 PDF。只需要一页时，翻到该页，选择「PDF · 当前页」或「PNG · 当前页」。
 「PNG · 全部页面」会按页码打包成一个 ZIP。水印不遮盖隐私，未打码页面会保留原画面。
@@ -74,11 +80,19 @@ file numbers. Older records and other tools may contain original filenames.
 In batches, Redact & clean skips files with no masks. Metadata only leaves all visible
 content exposed. Both options flatten PDF copies, removing selectable text, links,
 interactive forms and digital signatures. Keep the originals.
-For rupee amounts, check that each mask covers everything from ₹ to the last digit.
+Check the entire amount, including the last digit, for formats like 1.234,56 € and ₹12,34,567.00.
 OCR can miss characters. Draw any missing masks and check the exported copy.
 
 Extract Text (OCR) shows the current page's character count and a running total.
 Edits update the total. If you stop a scan, the count includes only processed pages.
+English and Chinese are included. For horizontal Japanese, get the specified model separately.
+Finish or stop the first scan, then select Choose Japanese model. Choose jpn.traineddata or
+a gzip copy. Closing or replacing the file restores English and Chinese.
+Model details and download link https://github.com/liuguowei4/LocalDoc/blob/v${version}/docs/FAQ.md#english
+
+In PDF Merge & Split, use Flip horizontally to correct a mirrored scan. Check the positions
+of links, annotations and form fields. When compression converts pages to images, print-only
+stamps and annotations disappear. Choose Back and use the original if you need to retain them.
 
 Watermark and single-file redaction default to one PDF containing all pages. For a single
 page, navigate to it and select PDF or PNG with Current page. PNG · All pages
@@ -112,7 +126,7 @@ for (const [name, data] of Object.entries(web)) {
 }
 // Keep private recordings and outtakes out of the public source archive.
 const demoFiles = readdirSync('docs').filter(name => /^demo\.(gif|png)$/.test(name)).map(name => 'docs/'+name)
-collect(source,['src/','tests/','docs/RECORDING.md','docs/FAQ.md',...demoFiles,'scripts/','public/favicon.svg','src-tauri/capabilities/','src-tauri/icons/','src-tauri/src/',
+collect(source,['src/','tests/','docs/RECORDING.md','docs/FAQ.md','docs/i18n/ja.md',...demoFiles,'scripts/','public/favicon.svg','src-tauri/capabilities/','src-tauri/icons/','src-tauri/src/',
   'src-tauri/Cargo.toml','src-tauri/build.rs','src-tauri/tauri.conf.json','.dockerignore','.gitignore','.gitattributes','index.html','Dockerfile','nginx.conf',
   'package.json','package-lock.json','vite.config.ts','tsconfig.json','playwright.config.ts','components.json','README.md','LICENSE',
   'docs/demo-en.png','docs/demo-compare.png','docs/demo-privacy.png','docs/demo-compression.png','docs/RELEASE.md','docs/CHANGELOG.md','.github/workflows/release.yml',

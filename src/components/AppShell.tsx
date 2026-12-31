@@ -119,7 +119,7 @@ export function AppShell({children, tab, go, saved, count, dark, theme, setTheme
           </div>
         </>:<>
           <DialogTitle className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck className="text-emerald-500"/>{t('本地隐私保护','Privacy on this device')}</DialogTitle>
-          <DialogDescription className="leading-6 text-muted-foreground">{t('PDF、图片和识别内容都在当前设备上处理。识别模型、字体与脚本由应用自带。无需账户，没有第三方分析或上传接口。','PDFs, images and recognized text are processed on this device. OCR models, fonts and scripts are bundled with LocalDoc. No account, third-party analytics or upload service.')}</DialogDescription>
+          <DialogDescription className="leading-6 text-muted-foreground">{t('PDF、图片和识别内容都在当前设备上处理。应用自带中英文 OCR 模型、字体和脚本。可选的日语模型由你从本机选择，仅用于当前文件。无需账户，没有第三方分析或上传接口。','PDFs, images and recognized text stay on this device. LocalDoc includes English and Chinese OCR models, fonts and scripts. You can choose a local Japanese model for the current file. No account, third-party analytics or upload service.')}</DialogDescription>
           <p className="leading-6 text-muted-foreground">{t('历史记录仅在此浏览器中保存文件名、工具、时间和体积。智能打码脱敏的新记录用编号代替原文件名。旧记录和其他工具的文件名可能含有隐私，在共享设备上可关闭记录并清空已有历史。','This browser stores file names, tool names, dates and sizes. New Smart Redaction entries use numbers. Older records and other tools may contain private filenames. On shared devices, disable history and clear existing entries.')}</p>
           <Button variant="outline" onClick={()=>show('settings')}>{t('管理历史偏好','History settings')}<ArrowRight/></Button>
         </>}

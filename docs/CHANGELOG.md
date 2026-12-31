@@ -2,6 +2,29 @@
 
 [已发布版本与下载 · Releases and downloads](https://github.com/liuguowei4/LocalDoc/releases)
 
+## [v1.7.0 · PDF 翻转、日语 OCR 与欧元脱敏 / PDF flipping, Japanese OCR & euro redaction](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.0)
+
+[下载离线便携版 · Portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.0/LocalDoc-Portable.zip) · [SHA-256](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.0/LocalDoc-Portable.zip.sha256) · [中文常见问题](./FAQ.md#zh) · [English FAQ](./FAQ.md#english)
+
+### 本次改进 · What changed
+
+- **逐页水平翻转 · Flip individual pages**　「PDF 合并与拆分」可按预览方向翻转扫描件，已旋转的页面也适用。修复两类翻转后导出空白的问题。链接、批注和表单会留在原位，导出前可逐页选择转为图片。<br/>
+  Flip a scan as shown in the preview, even after rotating it. Two export cases that produced blank pages are fixed. Links, comments and forms stay in place unless you choose to convert the page to an image, which disables interactivity.
+- **压缩时检查印章 · Print-only content warning**　维护者为普通压缩和指定大小压缩补充了下载前确认。只检查压缩时实际转为图片的页面，列出有风险或无法核实的页码。仅打印的印章和批注仍会丢失，如需保留请使用原件。<br/>
+  The maintainer added a check for pages converted to images in standard and target-size compression. LocalDoc lists affected or unverified pages before download. Image conversion still removes print-only stamps and annotations. Keep the original if you need them.
+- **可选日语 OCR · Optional Japanese OCR**　在「OCR 文字提取」中，可为当前文件选择横排日语模型 `jpn.traineddata`（`tessdata_fast 88169441`）或其 gzip 副本。模型需单独准备，关闭或更换文件后恢复内置中英文。<br/>
+  In **Extract Text (OCR)**, select a local copy of the horizontal Japanese model `jpn.traineddata` from `tessdata_fast 88169441` or its gzip equivalent. Closing or replacing the file restores the built-in English and Chinese models.
+- **欧元金额脱敏 · Euro redaction**　可识别 `1.234,56 €`、`€ 1.234,56` 等格式，修复金额规则重叠时遗漏数字的问题。扫描件和有歧义的数字列表仍需手动复核。<br/>
+  Redaction covers formats such as `1.234,56 €` and `€ 1.234,56` and preserves the full amount when rules overlap. Check scans and ambiguous number lists manually.
+- **[日语术语草稿 · Japanese glossary](./i18n/ja.md)**　新增七个工具和常用操作的日语译稿，供校对。界面仍为简体中文和英文。<br/>
+  Japanese wording for all seven tools and common actions is ready for review. The interface remains in English and Simplified Chinese.
+
+### 特别感谢 · Special thanks
+
+感谢 **[@nabeelbaghoor](https://github.com/nabeelbaghoor)** 贡献 PDF 翻转与导出修复 [#20](https://github.com/liuguowei4/LocalDoc/pull/20)，**[@TheCryGirl](https://github.com/TheCryGirl)** 贡献本地日语模型导入 [#21](https://github.com/liuguowei4/LocalDoc/pull/21) 和术语草稿 [#23](https://github.com/liuguowei4/LocalDoc/pull/23)，**[@Claniel](https://github.com/Claniel)** 改进欧洲格式金额识别和重叠规则 [#22](https://github.com/liuguowei4/LocalDoc/pull/22)。
+
+Thank you **@nabeelbaghoor** for PDF flipping and export fixes, **@TheCryGirl** for local Japanese OCR and the glossary, and **@Claniel** for euro redaction and overlapping amount fixes.
+
 ## [v1.6.3 · 卢比金额脱敏与多页 OCR / Rupee redaction & multi-page OCR](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.6.3)
 
 [下载离线便携版 · Portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/download/v1.6.3/LocalDoc-Portable.zip) · [中文常见问题](./FAQ.md#zh) · [English FAQ](./FAQ.md#english)

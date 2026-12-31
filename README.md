@@ -3,18 +3,18 @@
   <h1>LocalDoc</h1>
   <p><a href="https://testingbot.com/open-source?utm_source=oss-project&amp;utm_medium=badge"><img src="https://testingbot.com/badges/tested-with-testingbot.svg" alt="Tested with TestingBot" /></a></p>
   <p><strong>🟢 100% Local & Offline · Zero Cloud Upload</strong><br/>100% 本地离线处理 · 文件不离开你的设备</p>
-  <p>一个 HTML 文件，七个离线工具。逐字对比合同、批量打码脱敏、提取多页文字并统计字符数。还可合并拆分 PDF、图片与 PDF 互转、加水印和批量压缩。</p>
+  <p>解压后双击一个 HTML 文件，离线处理 PDF 和图片。逐字对比合同、批量打码、翻转扫描件、提取文字，合并拆分、压缩、互转和加水印。</p>
   <p>Open-Source Privacy-First Local PDF &amp; Document Toolkit — Free Alternative to Smallpdf &amp; Adobe Acrobat</p>
-  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.6.3">稳定版 · Stable v1.6.3</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
+  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.0">稳定版 · Stable v1.7.0</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
   <h3><a href="https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip">⬇ 下载便携版 · Download LocalDoc</a></h3>
   <p>解压后双击 <code>LocalDoc.html</code>，无需安装。<br/>Extract the ZIP and open <code>LocalDoc.html</code>. No setup required.</p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/releases/latest">版本说明 / Release notes</a> · <a href="./docs/CHANGELOG.md">更新日志 / Changelog</a> · <a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">🌱 新手任务 / Good first issues</a> · <a href="./CONTRIBUTING.md">贡献指南 / Contribute</a> · <a href="#community">贡献者 / Contributors</a></p>
 </div>
 
-**v1.6.3 · 卢比金额脱敏与多页 OCR**　修复了 `₹12,34,567.00` 只遮住后半段、`₹1,50,000` 可能漏检的问题。多页 OCR 现在同时显示本页和已处理页面的字符数。第一次使用？查看[便携版常见问题](./docs/FAQ.md#zh)。[特别感谢 Yash Parmar 和三位新贡献者](#community)
+**v1.7.0 · 扫描件左右颠倒？** 点一下「水平翻转」就能纠正。压缩 PDF 时，如发现仅在打印时显示的印章或批注，下载前会列出风险页。新版还支持欧元金额脱敏和[可选的日语 OCR](./docs/FAQ.md#zh)。[感谢三位贡献者](#community)
 
-**v1.6.3 · Rupee redaction & multi-page OCR**　Smart Redaction now covers the full amount in `₹12,34,567.00` and `₹1,50,000`. Track character counts across pages as you scan and edit. [Portable FAQ](./docs/FAQ.md#english) · [Special thanks](#community) · [English guide](#english)
+**v1.7.0 · Fix mirrored scans in one click.** Check for print-only stamps before downloading compressed PDFs, redact European amounts and load a local Japanese OCR model. [English guide](#english) · [Portable FAQ](./docs/FAQ.md#english) · [Special thanks](#community)
 
 ![三张示例图批量转换为 WebP，长边设为 1280 px，可滑动对比画质](./docs/demo-compression.png)
 
@@ -109,7 +109,7 @@ npm start
 
 运行 `npm run release`，可在 `releases/` 生成独立便携包、校验文件、源码包及供自托管的 `-web.zip`。只有自托管 Web 包需要用 Node.js 运行 `node scripts/serve.mjs`。随包提供的 `dist/index.html` 需要通过服务访问。
 
-用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、中英文合同对比报告、画面差异、水印和脱敏的单页 PDF 与多页 PNG 压缩包、混合批量脱敏、匿名报告、图片长边、PDF 超限提示、筛选重置、CSV 导出及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签并通过检查后发布便携 ZIP 和校验文件。
+用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、页面翻转、仅打印印章提示、欧元遮罩、日语模型版本提示、中英文合同对比报告、画面差异、水印和脱敏的单页 PDF 与多页 PNG 压缩包、混合批量脱敏、匿名报告、图片长边、PDF 超限提示、筛选重置、CSV 导出及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签并通过检查后发布便携 ZIP 和校验文件。
 
 <a id="features"></a>
 ## 七个本地工具
@@ -126,7 +126,7 @@ npm start
 | [PDF 合并与拆分](http://127.0.0.1:3000/#pdf) | 拖入多份文件，在缩略图网格里拖拽排序、预览、旋转、水平翻转、删页或撤销，再选择合并、按范围拆分或逐页拆分 | 单份 PDF 或多份 PDF 的 ZIP，扫描件可选压缩 |
 | [图片与 PDF 互转](http://127.0.0.1:3000/#convert) | [图片转 PDF](http://127.0.0.1:3000/#toPdf) 可排序、旋转、设置纸张和边距。[PDF 转图片](http://127.0.0.1:3000/#toImages) 每次导入一份 PDF，选择页码及 72、108 或 144 dpi | 图片合成一份 PDF，每张图占一页，透明区域填白。PDF 页面导出为 JPG 或 PNG，可单张下载或打包 ZIP |
 | 图片与 PDF 压缩 | [图片压缩](http://127.0.0.1:3000/#images) 支持批量压缩、JPG / PNG / WebP 格式互转和滑动对比。手动调画质时，JPG、WebP 可选长边上限（1280、1920 或 2560 px）。[PDF 压缩](http://127.0.0.1:3000/#compress) 可为每份输出设置体积上限 | 单份 PDF 直接下载，多份输出打包为 ZIP。每张图片或每份 PDF 单独核验大小 |
-| [OCR 文字提取](http://127.0.0.1:3000/#ocr) | 逐页校对，可切换整份 OCR。多页同时显示本页和已处理页的字符数，编辑后自动更新 | 复制文字或导出 UTF-8 TXT，不保留排版 |
+| [OCR 文字提取](http://127.0.0.1:3000/#ocr) | 内置中英文，可为当前文件导入横排日语模型。支持逐页校对和整份 OCR。多页同时显示本页和已处理页的字符数，编辑后自动更新 | 复制文字或导出 UTF-8 TXT，不保留排版 |
 | [图片与 PDF 水印](http://127.0.0.1:3000/#watermark) | 选入职、租房、办理业务等用途或自定义文字，选填有效日期，调颜色、字号、角度、间距和不透明度 | 带水印的扁平化 PDF 或 PNG，可选全部页面或当前页 |
 | [智能打码脱敏](http://127.0.0.1:3000/#redact) | 混合添加 PDF 和图片，检查元数据，自动检测中国大陆手机号、18 位身份证号、邮箱、银行卡号和金额。可手动补框，切换纯黑、马赛克或高斯模糊 | 单份可选页导出，多份可打包 ZIP。默认用编号命名，另可下载 TXT 检查报告 |
 
@@ -139,7 +139,7 @@ npm start
 
 [智能打码脱敏](http://127.0.0.1:3000/#redact) 可混合添加 PDF、JPG、PNG 和 WebP。旧书签 `#privacy` 也会打开同一个工作台。点「试用示例」查看一份合同，或点「批量示例」体验三份文件的复核流程。
 
-**核对卢比金额**　对于可正确提取的文字，`₹12,34,567.00` 和 `₹1,50,000` 会各生成一个完整的金额遮罩。扫描件可能漏读货币符号或数字。请逐页确认遮罩覆盖整笔金额，手动补框后再导出。
+**核对金额**　`1.234,56 €`、`€ 1.234,56`、`1 234,56 EUR` 与 `₹12,34,567.00` 均可整笔识别。请核对遮罩是否盖到最后一位。OCR 可能漏读数字或插入空格，`10,12` 这样的列表也可能被当作金额。分享前请逐页补框或移除误选。
 
 | 工作台里的文件 | 如何操作 | 导出结果 |
 | --- | --- | --- |
@@ -208,7 +208,9 @@ npm start
 | `1+3+5` | 一个 PDF，含第 1、3、5 页 |
 | `1-3,4+6` | 一个 ZIP，内有两份 PDF，分别是第 1 至 3 页和第 4、6 页 |
 
-**文字左右颠倒的扫描件**　点击缩略图下方的「水平翻转」，按当前看到的方向翻转这一页。再点一次或撤销即可恢复。导出保留原图分辨率和文字层，文字层会随页面一起翻转。链接、批注和表单不会跟着翻转，遇到这类页面，导出前会列出来供你确认，可选择把该页转为图片。仅在打印时显示的批注不会出现在图片中。
+**文字左右颠倒的扫描件**　点击缩略图下方的「水平翻转」，按当前看到的方向翻转这一页。再点一次或撤销即可恢复。直接导出时保留原图分辨率和文字层，文字层会随页面一起翻转。链接、批注和表单不会跟着翻转，遇到这类页面，导出前会列出来供你确认，可选择把该页转为图片。仅在打印时显示的批注不会出现在图片中。
+
+**横排日语 OCR**　先按[常见问题](./docs/FAQ.md#zh)下载指定的 `jpn.traineddata`（`tessdata_fast 88169441`）或准备其 gzip 副本。在「OCR 文字提取」中打开文件，等首次扫描结束或点「停止识别」，再点「选择日语模型」。模型只对当前文件生效，关闭或更换文件后恢复内置中英文。日语识别不改变界面语言、脱敏或合同对比的设置。
 
 按 `Ctrl / ⌘ + O` 可选择文件。整理 PDF 时，按空格选中页面，用方向键移动，再按空格放下。切换工具保留当次编辑，刷新或关闭页面会丢弃未导出的工作。
 
@@ -226,7 +228,7 @@ npm start
 
 ## 文件留在哪里
 
-- **处理过程**　应用读取本地文件，在浏览器内执行 PDF 渲染、OCR、重编码和打包。识别引擎与语言包随应用提供，处理文件无需云端 API。可以查看 [资源准备脚本](./scripts/assets.mjs)与[本机静态服务](./scripts/serve.mjs)。
+- **处理过程**　应用读取本地文件，在浏览器内执行 PDF 渲染、OCR、重编码和打包。识别引擎与中英文模型随应用提供，可选日语模型从本机读取，处理文件无需云端 API。可以查看 [资源准备脚本](./scripts/assets.mjs)与[本机静态服务](./scripts/serve.mjs)。
 - **离线使用**　便携版内置离线资源，直接从文件打开。生产版在回环地址或 HTTPS 上会尝试缓存应用静态资源，缓存完成后可断网刷新。浏览器可能清理缓存，开发模式不注册离线缓存。
 - **历史记录**　默认在当前浏览器的 IndexedDB 保存工具、时间、输入输出字节数及文件名。从 v1.6.1 起，「智能打码脱敏」新增的历史记录始终以编号代替原名，包括关闭匿名命名时。旧记录和其他工具的记录可能含原文件名。历史不写入原文件或 OCR 全文。偏好保存在 localStorage。共享设备上，建议先关闭记录并清空已有历史。关闭记录不会自动删除旧记录。
 - **节省统计**　按导出记录累加文件数，重复导出会重复计数。OCR 提取 TXT 和文字对比报告不计节省体积。其他工具仅累计每次输出比输入少的字节数，图片打包不计 ZIP 外壳。拆分、删页也会改变统计值。
@@ -265,7 +267,18 @@ Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwrig
 <a id="community"></a>
 ## 贡献者 · Contributors
 
-**v1.6.3 · 特别感谢 / Special thanks**
+**v1.7.0 · 特别感谢 / Special thanks**
+
+感谢三位贡献者带来的四份改进。Thank you to the three contributors behind these four pull requests!
+
+| 贡献者 · Contributor | 贡献 · Contribution |
+| --- | --- |
+| [@nabeelbaghoor](https://github.com/nabeelbaghoor) | [#20](https://github.com/liuguowei4/LocalDoc/pull/20) 逐页水平翻转、空白页修复和批注确认 · Per-page flipping, blank-page fixes and annotation review |
+| [@TheCryGirl](https://github.com/TheCryGirl) | [#21](https://github.com/liuguowei4/LocalDoc/pull/21) 本地日语模型导入 · Optional Japanese OCR · [#23](https://github.com/liuguowei4/LocalDoc/pull/23) [日语界面译稿 · Japanese glossary](./docs/i18n/ja.md) |
+| [@Claniel](https://github.com/Claniel) | [#22](https://github.com/liuguowei4/LocalDoc/pull/22) 欧洲格式金额识别，修复重叠规则漏遮数字 · Euro redaction and full coverage of overlapping amounts |
+
+<details>
+<summary>v1.6.3 · 特别感谢 / Special thanks</summary>
 
 感谢 **Yash Parmar** 在 LinkedIn 上报告[卢比金额遮盖不完整的问题](https://github.com/liuguowei4/LocalDoc/issues/17)。你提供的两个示例让我们能复现问题，并核对导出的 PDF。也感谢以下三位首次为 LocalDoc 提交改进的贡献者。
 
@@ -274,6 +287,8 @@ Thank you, **Yash Parmar**, for reporting [#17](https://github.com/liuguowei4/Lo
 - [@therajchhetri](https://github.com/therajchhetri) · [#18](https://github.com/liuguowei4/LocalDoc/pull/18) 修复印度卢比金额的完整匹配，补充回归测试。Fixed rupee matching and added regression tests for both Indian and three-digit grouping.
 - [@kritagyagour19](https://github.com/kritagyagour19) · [#16](https://github.com/liuguowei4/LocalDoc/pull/16) 为多页 OCR 加入实时字符统计。Added running totals for multi-page text extraction.
 - [@Elsa-is-My-Muse](https://github.com/Elsa-is-My-Muse) · [#19](https://github.com/liuguowei4/LocalDoc/pull/19) 编写中英文便携版常见问题。Wrote the bilingual [portable edition FAQ](./docs/FAQ.md#english).
+
+</details>
 
 <details>
 <summary>v1.6.2 · 社区贡献版 / Community Release</summary>
@@ -295,11 +310,13 @@ Thank you to the four contributors behind these five pull requests and to everyo
 <p>
   <a href="https://github.com/liuguowei4"><img src="https://avatars.githubusercontent.com/u/36540865?s=96" width="48" height="48" alt="@liuguowei4" title="@liuguowei4" /></a>
   <a href="https://github.com/nabeelbaghoor"><img src="https://avatars.githubusercontent.com/u/60441195?s=96" width="48" height="48" alt="@nabeelbaghoor" title="@nabeelbaghoor" /></a>
+  <a href="https://github.com/Claniel"><img src="https://avatars.githubusercontent.com/u/63687337?s=96" width="48" height="48" alt="@Claniel" title="@Claniel" /></a>
   <a href="https://github.com/therajchhetri"><img src="https://avatars.githubusercontent.com/u/72314190?s=96" width="48" height="48" alt="@therajchhetri" title="@therajchhetri" /></a>
   <a href="https://github.com/chiragdhunna"><img src="https://avatars.githubusercontent.com/u/76210441?s=96" width="48" height="48" alt="@chiragdhunna" title="@chiragdhunna" /></a>
   <a href="https://github.com/monlex13"><img src="https://avatars.githubusercontent.com/u/136154954?s=96" width="48" height="48" alt="@monlex13" title="@monlex13" /></a>
   <a href="https://github.com/Elsa-is-My-Muse"><img src="https://avatars.githubusercontent.com/u/168414969?s=96" width="48" height="48" alt="@Elsa-is-My-Muse" title="@Elsa-is-My-Muse" /></a>
   <a href="https://github.com/Ankitkumar1141"><img src="https://avatars.githubusercontent.com/u/194701951?s=96" width="48" height="48" alt="@Ankitkumar1141" title="@Ankitkumar1141" /></a>
+  <a href="https://github.com/TheCryGirl"><img src="https://avatars.githubusercontent.com/u/247032709?s=96" width="48" height="48" alt="@TheCryGirl" title="@TheCryGirl" /></a>
   <a href="https://github.com/kritagyagour19"><img src="https://avatars.githubusercontent.com/u/327305836?s=96" width="48" height="48" alt="@kritagyagour19" title="@kritagyagour19" /></a>
 </p>
 <!-- contributors:end -->
@@ -326,7 +343,8 @@ Thank you to the four contributors behind these five pull requests and to everyo
 - [x] 水印与脱敏统一支持单页和整份 PDF、单张 PNG 和按页编号的 PNG 压缩包。
 - [x] 智能打码脱敏按文件数量自动调整布局，支持隐私检查、元数据清理、批量导出与匿名报告。
 - [x] 图片长边上限、PDF 超限字节提示、历史记录筛选重置与不含文件名的 CSV 导出。
-- [ ] 增加更多 OCR 语言包，支持按需选择语言。
+- [x] PDF 水平翻转、压缩时的仅打印内容提示、欧元金额脱敏和可选的日语 OCR。
+- [ ] 校对[日语译稿](./docs/i18n/ja.md)，探索更多可选的本地 OCR 模型。
 - [ ] 扩展 HEIC、AVIF 等图片格式，优先验证离线处理与色彩保真。
 
 仓库已提供桌面窗口、图标和打包配置。在目标系统安装 [Tauri 平台构建依赖](https://v2.tauri.app/start/prerequisites/) 后，可用 `npm run tauri -- dev` 调试。Windows 构建命令为 `npm run tauri -- build --bundles nsis`，macOS 为 `npm run tauri -- build --bundles dmg`。
@@ -350,14 +368,14 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 
 ## English
 
-**Seven tools in one offline HTML file.** Check PDFs and photos for private details, remove metadata and redact files in batches. Compare multi-page contracts character by character, merge and split PDFs, convert between PDFs and images, compress to a size limit, extract text and add watermarks. The interface and local OCR support English and Simplified Chinese.
+**Seven tools in one offline HTML file.** Check PDFs and photos for private details, remove metadata and redact files in batches. Compare multi-page contracts character by character, merge and split PDFs, convert between PDFs and images, compress to a size limit, extract text and add watermarks. The interface and built-in OCR support English and Simplified Chinese. Japanese OCR is available as an optional local model.
 
-**[New in v1.6.3](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.6.3)**　Check rupee amounts with Indian digit grouping, track the total number of characters across processed pages and find answers in the [portable edition FAQ](./docs/FAQ.md#english). [Meet the people behind this release](#community).
+**[New in v1.7.0](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.0)**　Flip individual PDF pages, review print-only stamps before a compressed download and redact amounts like `1.234,56 €`. [Meet the contributors](#community).
 
 ### [Download the portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip)
 
 1. Download **LocalDoc-Portable.zip** from the [latest release](https://github.com/liuguowei4/LocalDoc/releases/latest). GitHub’s source archives are for developers.
-2. Extract the ZIP and double-click **`LocalDoc.html`**. Use a recent desktop version of Chrome or Edge. The app, PDF engine and OCR models are bundled, so the very first run can be offline.
+2. Extract the ZIP and double-click **`LocalDoc.html`**. Use a recent desktop version of Chrome or Edge. The app, PDF engine and English and Chinese OCR models are bundled, so the very first run can be offline.
 3. Open a tool from Home and select **Try sample**. The app follows your browser language initially. Switch between English and Chinese at the top right without losing edits.
 
 Picked the wrong ZIP, the HTML opened in a text editor, or unsure how to save before reloading or review OCR misses? See the [portable edition FAQ](./docs/FAQ.md#english).
@@ -395,10 +413,10 @@ Opening `#convert` starts in **Images to PDF**. Existing bookmarks still work. U
 | Workflow | Try it |
 | --- | --- |
 | Image & PDF Compare | Open two PDFs or images in any combination. Jump to a change on both sides. Filter and review edits, scan all pages for visual changes and export an A4 PDF or TXT report. |
-| PDF Merge & Split | Drag thumbnails to reorder, rotate or delete pages. Split `1-3,4+6` into two documents in a ZIP. Optional scan compression rasterizes pages and removes selectable text and links. |
+| PDF Merge & Split | Drag thumbnails to reorder pages. Rotate, flip horizontally or remove individual pages. Split `1-3,4+6` into two documents in a ZIP. When flipping, check the export prompt for links, comments and forms that will stay in their original positions. |
 | Image & PDF Converter | **Images to PDF** lets you reorder and rotate photos, choose page size, margins and JPEG quality. Transparent areas become white. **PDF to Images** takes one PDF at a time. Choose pages and export PNG or JPG at 72, 108 or 144 dpi, individually or in a ZIP. |
 | Image & PDF Compressor | **Image compression** supports batch conversion between JPG, PNG and WebP, a comparison slider and ZIP downloads. When you set the quality yourself, JPG and WebP can also be limited to a long edge of 1280, 1920 or 2560 px. **PDF compression** sets a size limit per output PDF. It tries to retain text first, then rasterizes if needed. If any PDF still exceeds its limit, the export stops. |
-| Extract Text (OCR) | Review each page, edit text and see the character count for this page and all processed pages. Copy or export UTF-8 TXT. PDFs use existing text when available. Choose OCR all pages for mixed content. |
+| Extract Text (OCR) | Use built-in English and Chinese OCR or import a Japanese model. Review each page, edit text and see the character count for this page and all processed pages. Copy or export UTF-8 TXT. PDFs use existing text when available. Choose OCR all pages for mixed content. |
 | Image & PDF Watermark | Repeat a purpose and optional date on a PDF or image. Adjust color, opacity, angle, size and spacing. The date is a visible label only. |
 | Smart Redaction | Detect mainland Chinese mobile numbers, 18-character IDs, email addresses, payment card numbers and monetary amounts. Review suggested boxes, draw missing ones and choose black, mosaic or Gaussian blur. |
 
@@ -406,7 +424,9 @@ Opening `#convert` starts in **Images to PDF**. Existing bookmarks still work. U
 
 **Smart Redaction** accepts PDFs, JPGs, PNGs and WebPs together. Both `#redact` and the older `#privacy` bookmark open the same workspace. Choose **Try sample** for one agreement or **Batch sample** for three files.
 
-**Check rupee amounts.** When the text is read correctly, `₹12,34,567.00` and `₹1,50,000` each get one mask, including the currency sign. OCR can miss a symbol or digit. Review every page and draw any missing masks before you export.
+**Check amounts.** Review masks for `1.234,56 €`, `€ 1.234,56`, `1 234,56 EUR` and `₹12,34,567.00` through the last digit. OCR can miss digits or insert spaces. A list like `10,12` may also match. Add or remove masks as needed before sharing.
+
+**Japanese OCR.** Save the horizontal Japanese model from the [FAQ](./docs/FAQ.md#english) separately. In **Extract Text (OCR)**, finish or stop the first scan and select **Choose Japanese model**. Use `jpn.traineddata` from `tessdata_fast 88169441` or a gzip copy. The choice lasts for the current file only. Smart Redaction and contract comparison keep using the built-in models.
 
 - **One file** gets a wider preview. Choose **Add more** to keep your edits. Export any changes you want to keep before using **Replace file**. Save the current page or all pages as PDF or PNG.
 - **Two or more files** reveal the review queue and progress totals. Pause, resume, retry or remove files as needed. Returning to one file keeps its page, masks and undo history. Batch export includes every page of each selected file. PDFs stay PDFs and images become PNGs. Multiple copies download in a ZIP. A single copy downloads directly.

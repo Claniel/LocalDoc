@@ -1,7 +1,7 @@
 {
   "name": "localdoc",
-  "version": "1.6.3",
-  "description": "Free, open-source PDF and image tools in one offline HTML file. Compare contracts, redact amounts in batches, run multi-page OCR, compress and convert files. No uploads.",
+  "version": "1.7.0",
+  "description": "Free, open-source PDF and image tools in one offline HTML file. Compare contracts, redact sensitive data, merge, split and flip PDF pages, compress, convert and watermark. English and Chinese OCR with optional Japanese. No uploads.",
   "license": "MIT",
   "private": true,
   "type": "module",
