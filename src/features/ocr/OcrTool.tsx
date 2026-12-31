@@ -42,6 +42,7 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
   const edited = pages.some(p => p && p.text !== p.original)
   useEffect(()=>onEdited(edited),[onEdited,edited])
   const scanning = typeof status === 'object'
+  const canVerifyModel = typeof globalThis.crypto?.subtle?.digest === 'function'
   const multiple = source.count > 1
   const totals = useMemo(() => pages.reduce((sum, result) => {
     if (result) {
@@ -135,14 +136,17 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
             ? <Button size="xs" variant="outline" disabled={scanning} onClick={() => restart({preferText: mode.preferText})}>
               {t('切回中英文', 'Use English and Chinese')}
             </Button>
-            : <Button size="xs" variant="outline" disabled={scanning || checking} onClick={() => modelInput.current?.click()}>
+            : <Button size="xs" variant="outline" disabled={scanning || checking || !canVerifyModel} onClick={() => modelInput.current?.click()}>
               {checking ? t('正在校验…', 'Checking…') : t('选择日语模型', 'Choose Japanese model')}
             </Button>}
-          <input hidden ref={modelInput} type="file" accept=".traineddata,.gz" onChange={e => void chooseModel(e.currentTarget)}/>
+          <input hidden ref={modelInput} type="file" disabled={!canVerifyModel} accept=".traineddata,.gz" onChange={e => void chooseModel(e.currentTarget)}/>
         </div>
         {!mode.japanese && <p className="leading-5 text-muted-foreground">
-          {t('可选择本地 tessdata_fast 的 jpn.traineddata 或其 .gz 文件，仅用于当前文件。',
-            'Choose a local tessdata_fast jpn.traineddata or its .gz copy for this file only.')}
+          {canVerifyModel
+            ? t('可选择本地 tessdata_fast 的 jpn.traineddata 或其 .gz 文件，仅用于当前文件。',
+              'Choose a local tessdata_fast jpn.traineddata or its .gz copy for this file only.')
+            : t('当前环境无法校验日语模型。请使用新版浏览器通过 HTTPS 或 localhost 访问，或直接打开便携版 LocalDoc.html。',
+              'This browser cannot verify Japanese models here. Use HTTPS or localhost in a current browser, or open the portable LocalDoc.html.')}
         </p>}
         {invalidModel && <p role="alert" className="leading-5 text-destructive">
           {t('日语模型不可用，请重新选择。已保留原来的文字。', 'Invalid Japanese model. Try another file. Your text is unchanged.')}

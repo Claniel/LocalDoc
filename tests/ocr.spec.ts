@@ -2,6 +2,18 @@ import { expect, test } from '@playwright/test'
 import { PDFDocument } from 'pdf-lib'
 import { readFile } from 'node:fs/promises'
 
+test('explains when Japanese model verification is unavailable without blocking built-in OCR', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(crypto, 'subtle', { value: undefined }))
+  await page.goto('/#ocr')
+  await page.getByRole('button', {name: '试用示例'}).click()
+  await expect(page.getByRole('textbox', {name: '提取的文字'})).toHaveValue(/13800138000/, {timeout: 45_000})
+  await expect(page.getByRole('button', {name: '重新识别'})).toBeEnabled()
+  await expect(page.getByRole('button', {name: '选择日语模型'})).toBeDisabled()
+  await expect(page.getByText(/当前环境无法校验日语模型/)).toBeVisible()
+  await page.locator('.language-switch').click()
+  await expect(page.getByText(/cannot verify Japanese models/)).toBeVisible()
+})
+
 test('a rejected Japanese model leaves the document and edits intact offline', async ({ page, context }) => {
   const pdf = await PDFDocument.create()
   pdf.addPage().drawText('Original')
