@@ -8,7 +8,15 @@ export interface PageRef {
   index: number
   /** Additional clockwise rotation, independent of the original PDF rotation. */
   turn: number
+  /** Swap left and right as the page is shown, after `turn`. */
+  mirror?: boolean
+  /** Export a mirrored page as an image, so its annotations and form fields move with it. */
+  flatten?: boolean
 }
+
+/** Whether a page has annotations or form fields, and whether some of them only show in print. */
+export const Annotated = { none: 0, shown: 1, printOnly: 2 } as const
+export type Annotated = typeof Annotated[keyof typeof Annotated]
 
 export type ExportMode = 'merge' | 'bySource' | 'ranges' | 'single'
 
@@ -75,7 +83,7 @@ interface EditState {
 type Edit =
   | { type: 'append'; pages: PageRef[] }
   | { type: 'undo' }
-  | { type: 'rotate' | 'delete'; id: string }
+  | { type: 'rotate' | 'mirror' | 'flatten' | 'delete'; id: string }
   | { type: 'move'; from: string; to: string }
 
 export function editPages(state: EditState, edit: Edit): EditState {
@@ -96,8 +104,12 @@ export function editPages(state: EditState, edit: Edit): EditState {
   } else {
     const index = pages.findIndex((page) => page.id === edit.id)
     if (index < 0) return state
+    const page = pages[index]
     if (edit.type === 'delete') next.splice(index, 1)
-    else next[index] = { ...next[index], turn: (next[index].turn + 90) % 360 }
+    else if (edit.type === 'mirror') next[index] = { ...page, mirror: !page.mirror, flatten: false }
+    else if (edit.type === 'flatten') next[index] = { ...page, flatten: !page.flatten }
+    // Mirroring reverses the direction, so a clockwise turn of what is shown goes the other way below it.
+    else next[index] = { ...page, turn: (page.turn + (page.mirror ? 270 : 90)) % 360 }
   }
   return { pages: next, undo: [...undo.slice(-39), pages] }
 }

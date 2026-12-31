@@ -16,7 +16,7 @@ import { overageBytes, targetBytes, type SizeInput } from '@/lib/sizeTarget'
 import { cn } from '@/lib/utils'
 import { PageCard, PdfPreview } from './PageCard'
 import { PdfClient } from './client'
-import { editPages, newPages, planExport, type ExportMode, type PageRef } from './pages'
+import { Annotated, editPages, newPages, planExport, type ExportMode, type PageRef } from './pages'
 
 interface PdfToolProps {
   initialTarget?: boolean
@@ -92,6 +92,25 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
     }
   }, [files, client])
 
+  // Annotations and form fields are not page content, so a flip leaves them where they are.
+  const [annotated, setAnnotated] = useState<Record<string, Annotated>>({})
+  const asked = useRef(new Set<string>())
+  useEffect(() => {
+    if (!client || client.closed) return
+    for (const page of pages) {
+      if (!page.mirror || asked.current.has(page.id)) continue
+      asked.current.add(page.id)
+      // When the check fails, offer the choice anyway.
+      void client.annotations(page).catch(() => Annotated.shown).then((found) => {
+        if (!client.closed) setAnnotated((known) => ({ ...known, [page.id]: found }))
+      })
+    }
+  }, [pages, client])
+  const checking = pages.some((page) => page.mirror && annotated[page.id] === undefined)
+  // Pages whose content could not be flipped without damage. They can only be exported as an image.
+  const [unflippable, setUnflippable] = useState<Record<string, boolean>>({})
+  const [reviewing, setReviewing] = useState(false)
+
   const pending = processed < files.length
   const exporting = progress !== undefined
   const loaded = files.slice(0, processed).filter((_, i) => !failed.some((f) => f.source === i))
@@ -107,7 +126,7 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
     setMissed(undefined)
     setResult(undefined)
   }, [pages, mode, range, cap])
-  const ready = !!client && !error && !pending && !exporting && cap !== 0
+  const ready = !!client && !error && !pending && !checking && !exporting && cap !== 0
   const exportLabel = mode === 'bySource' && groups.length === 1 ? t('导出压缩 PDF', 'Export compressed PDF')
     : mode === 'merge' ? t('导出合并 PDF', 'Export merged PDF')
     : groups.length > 1 ? t(`导出 ZIP (${groups.length})`, `Export ZIP (${groups.length})`)
@@ -118,6 +137,7 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
 
   async function handleExport() {
     if (!ready || !client) return
+    setReviewing(false)
     const active = new AbortController()
     controller.current = active
     setMissed(undefined)
@@ -143,6 +163,12 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
       await recordTask({ tool: initialTarget ? 'compress' : 'pdf', names: originals.map((file) => file.name), inputBytes, outputBytes: blob.size })
     } catch (error) {
       if (client.closed || active.signal.aborted) return
+      const damaged = error instanceof Error && /^PDF_FLIP_UNSUPPORTED:(.+)$/.exec(error.message)
+      if (damaged) {
+        setUnflippable((known) => ({ ...known, [damaged[1]]: true }))
+        setReviewing(true)
+        return
+      }
       const miss = error instanceof Error && /^PDF_TARGET_EXCEEDED:(\d+):(\d+)$/.exec(error.message)
       if (miss && cap) {
         const group = Number(miss[1])
@@ -157,7 +183,37 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
     }
   }
 
+  // Plain compression turns every page into an image, annotations included.
+  const leftBehind = compress && !targeted ? [] : pages.filter((page) => page.mirror && (annotated[page.id] || unflippable[page.id]))
   const pageNumber = (id: string | number) => pages.findIndex((page) => page.id === id) + 1
+  // The warning can be far above the export button, so ask again there about the pages of this export.
+  const exported = new Set(groups.flatMap((group) => group.map((page) => page.id)))
+  const toReview = leftBehind.filter((page) => exported.has(page.id))
+  const blocked = toReview.some((page) => unflippable[page.id] && !page.flatten)
+  const leftBehindText = t(
+    '以下翻转的页面含链接、批注或表单。导出时它们会留在原位，与预览不同。可将该页转为图片，让它们一起翻转，但文字将无法复制，链接和表单会失效。',
+    'These flipped pages have links, comments or form fields. In the export they stay where they were, unlike in the preview. Export the page as an image to flip them too. Its text can then no longer be selected, and links and forms stop working.',
+  )
+  const imageChoices = (choices: PageRef[], className: string) => (
+    <div className={cn('flex flex-wrap gap-x-5 gap-y-2 overflow-y-auto', className)}>
+      {choices.map((page) => (
+        <div key={page.id} className="space-y-1">
+          <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
+            <Switch checked={!!page.flatten} disabled={exporting} onCheckedChange={() => edit({ type: 'flatten', id: page.id })}
+              aria-label={t(`第 ${pageNumber(page.id)} 页转为图片`, `Export page ${pageNumber(page.id)} as an image`)} />
+            {t(`第 ${pageNumber(page.id)} 页转为图片`, `Page ${pageNumber(page.id)} as an image`)}
+          </label>
+          {unflippable[page.id] && <p className="text-xs font-medium">{t(
+            '此页内容无法直接翻转，只能转为图片。', 'The content of this page cannot be flipped directly. Export it as an image.',
+          )}</p>}
+          {annotated[page.id] === Annotated.printOnly && <p className="text-xs">{t(
+            '含仅在打印时显示的内容。直接导出时它会留在原位，转为图片则会丢失。',
+            'Has content that only shows in print. It stays where it was, or is lost if you choose an image.',
+          )}</p>}
+        </div>
+      ))}
+    </div>
+  )
   return (
     <section aria-label={t('PDF 页面整理', 'PDF organizer')} className="relative space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs">
@@ -191,6 +247,15 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
               <span>{files[source].name} · {explainError(protectedFile, 'inspect')}</span>
             </div>
           ))}
+        </div>
+      )}
+      {!!leftBehind.length && (
+        <div role="alert" className="space-y-2 rounded-lg bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <span>{leftBehindText}</span>
+          </div>
+          {imageChoices(leftBehind, 'max-h-40 pl-6')}
         </div>
       )}
       {client && pages.length > 0 && (
@@ -229,6 +294,7 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
                   disabled={exporting}
                   onPreview={() => setPreview(page)}
                   onRotate={() => edit({ type: 'rotate', id: page.id })}
+                  onMirror={() => edit({ type: 'mirror', id: page.id })}
                   onDelete={() => edit({ type: 'delete', id: page.id })}
                 />
               ))}
@@ -268,7 +334,7 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
               {exporting && <Button variant="outline" size="sm" onClick={() => controller.current?.abort()}>
                 {t('取消导出', 'Cancel export')}
               </Button>}
-              <Button onClick={handleExport} disabled={!ready} aria-live="polite" className="min-w-36 flex-auto px-3 text-xs sm:flex-none sm:px-4 sm:text-sm">
+              <Button onClick={() => toReview.some((page) => !page.flatten) ? setReviewing(true) : handleExport()} disabled={!ready} aria-live="polite" className="min-w-36 flex-auto px-3 text-xs sm:flex-none sm:px-4 sm:text-sm">
                 {exporting ? <><LoaderCircle className="animate-spin" />{progressLabel}</> : <><Download />{exportLabel}</>}
               </Button>
             </div>
@@ -332,6 +398,22 @@ export default function PdfTool({ files, onAdd, onReset, initialTarget = false }
           </>}
         </div>
       )}
+      <Dialog open={reviewing && !exporting} onOpenChange={setReviewing}>
+        <DialogContent>
+          <DialogTitle className="pr-8 text-base font-semibold">{t('检查翻转的页面', 'Check flipped pages')}</DialogTitle>
+          <DialogDescription className="leading-6 text-muted-foreground">
+            {toReview.some((page) => annotated[page.id]) ? leftBehindText : t(
+              '以下页面需要转为图片才能翻转。转换后文字将无法复制。',
+              'These pages can only be flipped as images. Their text can then no longer be selected.',
+            )}
+          </DialogDescription>
+          {imageChoices(toReview, 'max-h-[40dvh]')}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => setReviewing(false)}>{t('返回', 'Back')}</Button>
+            <Button onClick={handleExport} disabled={!ready || blocked}><Download />{t('继续导出', 'Continue export')}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!preview} onOpenChange={(open) => { if (!open) setPreview(undefined) }}>
         {preview && client && (
           <DialogContent className="w-[min(92vw,920px)]">

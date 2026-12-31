@@ -2,7 +2,7 @@ import { getDocument, GlobalWorkerOptions, PDFWorker, type PDFDocumentProxy } fr
 import { fitBitmap } from '@/lib/sizeTarget'
 import type { Request } from './client'
 import { exportDocuments, type ReportProgress } from './export'
-import type { PageRef } from './pages'
+import { Annotated, type PageRef } from './pages'
 
 const offThread = typeof document === 'undefined'
 
@@ -21,6 +21,13 @@ function jpeg(canvas: OffscreenCanvas | HTMLCanvasElement, quality: number): Pro
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('PDF_PAGE_ENCODING_FAILED')), 'image/jpeg', quality)
   })
+}
+
+/** Printed but never shown on screen, so a rendered image of the page leaves it out. */
+function isPrintOnly(flags = 0) {
+  // Annotation flags of the PDF specification, which PDF.js does not export.
+  const invisible = 1, hidden = 2, print = 4, noView = 32
+  return (flags & (invisible | hidden | print | noView)) === (print | noView)
 }
 
 export class PdfRuntime {
@@ -72,19 +79,26 @@ export class PdfRuntime {
     }
   }
 
-  private async render(request: Request, ref: PageRef, purpose: 'thumb' | 'preview' | 'compress', budget?: number, signal?: AbortSignal) {
+  private async render(request: Request, ref: PageRef, purpose: 'thumb' | 'preview' | 'compress' | 'flatten', budget?: number, signal?: AbortSignal) {
     const doc = await this.load(request, ref.source)
     const page = await doc.getPage(ref.index + 1)
     const rotation = (page.rotate + ref.turn) % 360
     const { width, height } = page.getViewport({ scale: 1, rotation })
-    const edge = purpose === 'thumb' ? 420 : purpose === 'preview' ? 1600 : 2000
-    const scale = Math.min(purpose === 'compress' ? 1.6 : 8, edge / Math.max(width, height))
+    // A flattened page keeps 300 dpi up to A4, so a scan stays readable.
+    const edge = { thumb: 420, preview: 1600, compress: 2000, flatten: 3508 }[purpose]
+    const limit = { thumb: 8, preview: 8, compress: 1.6, flatten: 300 / 72 }[purpose]
+    const scale = Math.min(limit, edge / Math.max(width, height))
     const viewport = page.getViewport({ scale, rotation })
     const canvas = offThread ? new OffscreenCanvas(1, 1) : document.createElement('canvas')
     canvas.width = Math.max(1, Math.ceil(viewport.width))
     canvas.height = Math.max(1, Math.ceil(viewport.height))
     try {
-      await page.render({ canvas: canvas as HTMLCanvasElement, viewport, background: '#fff' }).promise
+      await page.render({
+        canvas: canvas as HTMLCanvasElement,
+        viewport,
+        background: '#fff',
+        transform: ref.mirror ? [-1, 0, 0, 1, viewport.width, 0] : undefined,
+      }).promise
       const blob = budget === undefined
         ? await jpeg(canvas, purpose === 'compress' ? 0.76 : 0.9)
         : (await fitBitmap(canvas, canvas.width, canvas.height, 'image/jpeg', budget, 560, signal)).blob
@@ -98,13 +112,20 @@ export class PdfRuntime {
   async run(request: Request, report: ReportProgress = () => {}, signal?: AbortSignal) {
     const { job, files } = request
     if (job.kind === 'inspect') return (await this.load(request, job.source)).numPages
+    if (job.kind === 'annotations') {
+      const doc = await this.load(request, job.page.source)
+      // The default intent leaves out what is only printed.
+      const all = await (await doc.getPage(job.page.index + 1)).getAnnotations({ intent: 'any' })
+      if (!all.length) return Annotated.none
+      return all.some(({ annotationFlags }) => isPrintOnly(annotationFlags)) ? Annotated.printOnly : Annotated.shown
+    }
     if (job.kind === 'thumbnail') return (await this.render(request, job.page, job.large ? 'preview' : 'thumb')).blob
-    const rasterize = async (ref: PageRef, budget?: number) => {
-      const { blob, width, height } = await this.render(request, ref, 'compress', budget, signal)
+    const raster = (purpose: 'compress' | 'flatten') => async (ref: PageRef, budget?: number) => {
+      const { blob, width, height } = await this.render(request, ref, purpose, budget, signal)
       return { bytes: await blob.arrayBuffer(), width, height }
     }
-    return exportDocuments(job.groups, (i) => files[i], job.compress ? rasterize : undefined, report, {
-      mode: job.mode, targetBytes: job.targetBytes, signal,
+    return exportDocuments(job.groups, (i) => files[i], job.compress ? raster('compress') : undefined, report, {
+      mode: job.mode, targetBytes: job.targetBytes, signal, flatten: raster('flatten'),
     })
   }
 

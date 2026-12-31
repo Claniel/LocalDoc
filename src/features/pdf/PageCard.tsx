@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { FileWarning, GripVertical, LoaderCircle, RotateCw, Trash2, ZoomIn } from 'lucide-react'
+import { FileWarning, FlipHorizontal2, GripVertical, LoaderCircle, RotateCw, Trash2, ZoomIn } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -22,9 +22,10 @@ export function PdfPreview({ page, client, large = false }: {
   const container = useRef<HTMLSpanElement>(null)
   const [src, setSrc] = useState<string>()
   const [error, setError] = useState(false)
-  const { id, source, index, turn } = page
-  // CSS rotates the square thumbnail immediately. The full preview uses native orientation.
+  const { id, source, index, turn, mirror = false } = page
+  // CSS rotates and flips the square thumbnail immediately. The full preview uses native orientation.
   const renderTurn = large ? turn : 0
+  const renderMirror = large && mirror
   useEffect(() => {
     const node = container.current
     if (!node) return
@@ -32,7 +33,7 @@ export function PdfPreview({ page, client, large = false }: {
     let url: string | undefined
     const load = async () => {
       try {
-        const blob = await client.thumbnail({ id, source, index, turn: renderTurn }, controller.signal, large)
+        const blob = await client.thumbnail({ id, source, index, turn: renderTurn, mirror: renderMirror }, controller.signal, large)
         if (controller.signal.aborted) return
         url = URL.createObjectURL(blob)
         setSrc(url)
@@ -55,7 +56,7 @@ export function PdfPreview({ page, client, large = false }: {
       controller.abort()
       if (url) URL.revokeObjectURL(url)
     }
-  }, [client, id, source, index, large, renderTurn])
+  }, [client, id, source, index, large, renderTurn, renderMirror])
 
   return (
     <span ref={container} className={cn('flex items-center justify-center text-muted-foreground', large ? 'min-h-40' : 'aspect-square w-full')}>
@@ -66,7 +67,7 @@ export function PdfPreview({ page, client, large = false }: {
           className={cn('pointer-events-none object-contain shadow-sm transition-transform duration-200', large ? 'max-h-[72dvh] max-w-full' : 'max-h-full max-w-full')}
           src={src}
           alt={t(`原文件第 ${index + 1} 页`, `Original page ${index + 1}`)}
-          style={{ transform: `rotate(${turn - renderTurn}deg)` }}
+          style={{ transform: `scaleX(${mirror === renderMirror ? 1 : -1}) rotate(${turn - renderTurn}deg)` }}
           decoding="async"
           draggable={false}
         />
@@ -82,11 +83,12 @@ interface PageCardProps {
   client: PdfClient
   disabled: boolean
   onRotate: () => void
+  onMirror: () => void
   onDelete: () => void
   onPreview: () => void
 }
 
-export function PageCard({ page, position, filename, client, disabled, onRotate, onDelete, onPreview }: PageCardProps) {
+export function PageCard({ page, position, filename, client, disabled, onRotate, onMirror, onDelete, onPreview }: PageCardProps) {
   const { t } = useI18n()
   const sortable = useSortable({ id: page.id, disabled })
   const { setNodeRef, setActivatorNodeRef, listeners, attributes, transform, transition, isDragging } = sortable
@@ -128,6 +130,10 @@ export function PageCard({ page, position, filename, client, disabled, onRotate,
         <Button variant="ghost" size="icon-sm" title={t('顺时针旋转 90°', 'Rotate 90° clockwise')}
           aria-label={t(`旋转第 ${position} 页`, `Rotate page ${position}`)} disabled={disabled} onClick={onRotate}>
           <RotateCw />
+        </Button>
+        <Button className={cn(page.mirror && 'text-primary')} variant="ghost" size="icon-sm" title={t('水平翻转', 'Flip horizontally')} aria-pressed={!!page.mirror}
+          aria-label={t(`水平翻转第 ${position} 页`, `Flip page ${position} horizontally`)} disabled={disabled} onClick={onMirror}>
+          <FlipHorizontal2 />
         </Button>
         <Button className="hover:bg-red-500/10 hover:text-red-500" variant="ghost" size="icon-sm" title={t('删除页面', 'Delete page')}
           aria-label={t(`删除第 ${position} 页`, `Delete page ${position}`)} disabled={disabled} onClick={onDelete}>
