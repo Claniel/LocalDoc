@@ -8,17 +8,19 @@ import { recordTask } from '@/lib/history'
 import { t, useI18n } from '@/lib/i18n'
 import { isPdf, openSource, type ScanStage, type Source } from '@/features/redact/source'
 import { extractPages, plainText, type Results } from './extract'
+import { readJapaneseModel } from './japanese'
 import { Original } from './Original'
 
 type Props = { files: File[]; onAdd: () => void; onReset: () => void; onEdited:(value:boolean)=>void }
 type Progress = { stage: ScanStage; value: number }
 type Status = 'complete' | 'failed' | 'stopped' | Progress
+type Mode = { preferText: boolean; japanese?: Uint8Array }
 const preparing: Progress = { stage: { kind: 'prepare' }, value: 0 }
 
-function progressLabel(stage: ScanStage, count: number) {
+function progressLabel(stage: ScanStage, count: number, japanese: boolean) {
   switch (stage.kind) {
     case 'prepare': return t('准备识别', 'Preparing scan')
-    case 'load': return t('加载中英文识别引擎', 'Loading English and Chinese OCR')
+    case 'load': return japanese ? t('加载日语识别引擎', 'Loading Japanese OCR') : t('加载中英文识别引擎', 'Loading English and Chinese OCR')
     case 'text': return t('读取文字层 ', 'Reading PDF text ') + stage.page + ' / ' + count
     case 'ocr': return t('本地识别 ', 'Local OCR ') + stage.page + ' / ' + count
   }
@@ -29,14 +31,18 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
   const [index, navigate] = useState(0)
   const [pages, setPages] = useState<Results>([])
   const [status, setStatus] = useState<Status>(preparing)
-  const [mode, setMode] = useState({ preferText: !!source.readText })
-  const [confirmMode, setConfirmMode] = useState<boolean>()
+  const [mode, setMode] = useState<Mode>({ preferText: !!source.readText })
+  const [confirmMode, setConfirmMode] = useState<Mode>()
+  const modelInput = useRef<HTMLInputElement>(null)
+  const [checking, setChecking] = useState(false)
+  const [invalidModel, setInvalidModel] = useState(false)
   const [copyFallback, setCopyFallback] = useState('')
   const scan = useRef<AbortController | null>(null)
   const page = pages[index]
   const edited = pages.some(p => p && p.text !== p.original)
   useEffect(()=>onEdited(edited),[onEdited,edited])
   const scanning = typeof status === 'object'
+  const canVerifyModel = typeof globalThis.crypto?.subtle?.digest === 'function'
   const multiple = source.count > 1
   const totals = useMemo(() => pages.reduce((sum, result) => {
     if (result) {
@@ -61,7 +67,7 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
       })
     }, (stage, value) => {
       if (!signal.aborted) setStatus({stage, value})
-    }).then(() => {
+    }, mode.japanese).then(() => {
       if (!signal.aborted) setStatus('complete')
     }).catch(() => {
       if (!signal.aborted) setStatus('failed')
@@ -69,9 +75,26 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
     return () => controller.abort()
   }, [source, mode])
 
-  function restart(preferText: boolean) {
-    if (edited) setConfirmMode(preferText)
-    else setMode({preferText})
+  function restart(next: Mode) {
+    setInvalidModel(false)
+    if (edited) setConfirmMode(next)
+    else setMode(next)
+  }
+
+  async function chooseModel(input: HTMLInputElement) {
+    const file = input.files?.[0]
+    if (!file) return
+    input.value = ''
+    setChecking(true)
+    setInvalidModel(false)
+    try {
+      const japanese = await readJapaneseModel(file)
+      restart({...mode, japanese})
+    } catch {
+      setInvalidModel(true)
+    } finally {
+      setChecking(false)
+    }
   }
 
   async function copy(text: string) {
@@ -102,16 +125,39 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
         <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
           <ScanText className="size-4 text-primary"/>{t('提取结果', 'Extracted text')}
         </h2>
-        <Button size="sm" variant="outline" onClick={() => restart(mode.preferText)} disabled={scanning}>
+        <Button size="sm" variant="outline" onClick={() => restart({...mode})} disabled={scanning || checking}>
           <RotateCcw/>{t('重新识别', 'Scan again')}
         </Button>
+      </div>
+      <div className="space-y-1.5 border-b p-3 text-xs sm:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>{mode.japanese ? t('日语 · 仅当前文件', 'Japanese · This file only') : t('内置中英文', 'Built-in English and Chinese')}</span>
+          {mode.japanese
+            ? <Button size="xs" variant="outline" disabled={scanning} onClick={() => restart({preferText: mode.preferText})}>
+              {t('切回中英文', 'Use English and Chinese')}
+            </Button>
+            : <Button size="xs" variant="outline" disabled={scanning || checking || !canVerifyModel} onClick={() => modelInput.current?.click()}>
+              {checking ? t('正在校验…', 'Checking…') : t('选择日语模型', 'Choose Japanese model')}
+            </Button>}
+          <input hidden ref={modelInput} type="file" disabled={!canVerifyModel} accept=".traineddata,.gz" onChange={e => void chooseModel(e.currentTarget)}/>
+        </div>
+        {!mode.japanese && <p className="leading-5 text-muted-foreground">
+          {canVerifyModel
+            ? t('请选择 FAQ 指定的横排日语模型（tessdata_fast 88169441）。支持 jpn.traineddata 或其 .gz 副本，仅对当前文件生效。',
+              'Use the horizontal Japanese model in the FAQ (tessdata_fast 88169441). Choose jpn.traineddata or its .gz copy for this file only.')
+            : t('当前环境无法校验日语模型。请使用新版浏览器通过 HTTPS 或 localhost 访问，或直接打开便携版 LocalDoc.html。',
+              'This browser cannot verify Japanese models here. Use HTTPS or localhost in a current browser, or open the portable LocalDoc.html.')}
+        </p>}
+        {invalidModel && <p role="alert" className="leading-5 text-destructive">
+          {t('日语模型不可用，请重新选择。已保留原来的文字。', 'Invalid Japanese model. Try another file. Your text is unchanged.')}
+        </p>}
       </div>
       {source.readText && <div className="space-y-2 border-b p-3 text-xs sm:px-4">
         <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
           {[true, false].map(prefer => <Button key={String(prefer)} variant="ghost" size="xs"
-            disabled={scanning} aria-pressed={mode.preferText === prefer}
+            disabled={scanning || checking} aria-pressed={mode.preferText === prefer}
             className={mode.preferText === prefer ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground'}
-            onClick={() => { if (prefer !== mode.preferText) restart(prefer) }}>
+            onClick={() => { if (prefer !== mode.preferText) restart({...mode, preferText: prefer}) }}>
             {prefer ? t('优先文字层', 'Use PDF text') : t('整份 OCR', 'OCR all pages')}
           </Button>)}
         </div>
@@ -122,7 +168,7 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
       </div>}
       {scanning && <div role="status" className="space-y-1.5 px-4 pt-3">
         <div className="flex items-center justify-between gap-2 text-xs text-primary">
-          <span className="flex items-center gap-1.5"><LoaderCircle className="size-3.5 animate-spin"/>{progressLabel(status.stage,source.count)}</span>
+          <span className="flex items-center gap-1.5"><LoaderCircle className="size-3.5 animate-spin"/>{progressLabel(status.stage, source.count, !!mode.japanese)}</span>
           <Button variant="ghost" size="xs" onClick={() => {scan.current?.abort(); setStatus('stopped')}}>{t('停止识别', 'Stop scan')}</Button>
         </div>
         <div className="h-1 overflow-hidden rounded-full bg-muted">
@@ -136,7 +182,7 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
       <div className="flex flex-wrap items-center gap-2 px-4 pt-3 text-xs text-muted-foreground">
         {multiple && <span>{t('第 ' + (index + 1) + ' 页', 'Page ' + (index + 1))}</span>}
         {page && <span className="rounded-full bg-accent px-2 py-1 text-primary">
-          {page.method === 'ocr' ? t('中英文 OCR','English + Chinese OCR') : t('PDF 文字层','PDF text')}
+          {page.method === 'text' ? t('PDF 文字层','PDF text') : mode.japanese ? t('日语 OCR', 'Japanese OCR') : t('中英文 OCR','English + Chinese OCR')}
         </span>}
         {page && page.text !== page.original && <span>{t('已编辑', 'Edited')}</span>}
         <span className="ml-auto">{multiple && t('本页：', 'Page: ')}{Array.from(page?.text ?? '').length}{t(' 个字符', ' characters')}</span>
@@ -147,7 +193,7 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
       </div>
       <textarea key={index} spellCheck={false} autoComplete="off" autoCorrect="off" autoCapitalize="off"
         aria-label={t('提取的文字', 'Extracted text')}
-        readOnly={!page}
+        readOnly={!page || checking}
         className="my-2.5 min-h-48 flex-1 resize-none bg-transparent px-4 py-2 text-[15px] leading-7 break-words outline-offset-[-3px] placeholder:text-muted-foreground"
         value={page?.text ?? ''}
         placeholder={page ? t('此页没有文字。可在这里手动输入。','No text on this page. Type here to add your own.')
@@ -186,7 +232,7 @@ function Workspace({ file, source, onEdited }: { file: File; source: Source; onE
         </DialogDescription>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" onClick={() => setConfirmMode(undefined)}>{t('取消', 'Cancel')}</Button>
-          <Button onClick={() => { setMode({preferText: !!confirmMode}); setConfirmMode(undefined) }}>{t('覆盖并识别', 'Replace and scan')}</Button>
+          <Button onClick={() => { if (confirmMode) setMode(confirmMode); setConfirmMode(undefined) }}>{t('覆盖并识别', 'Replace and scan')}</Button>
         </div>
       </DialogContent>
     </Dialog>

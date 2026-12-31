@@ -19,6 +19,12 @@
 
 先点当前工具的导出按钮，等文件下载完成，再刷新、关闭页面或更换文件。切换工具会保留当次编辑，但刷新或关闭页面会丢弃未导出的工作，各工具的输出见[七个本地工具](../README.md#features)。合同对比的复核标记在更改文件或识别设置后清空，OCR 重新识别会覆盖手动修改，修改打码设置会重置复核标记；需要保留时先导出 PDF、TXT 或图片。历史记录和语言偏好保存在当前浏览器，移动 `LocalDoc.html`、换浏览器或清理数据后可能看不到；需要保留统计时在「历史记录」点「导出 CSV」。详见[下载即用](../README.md#quick-start)和[文件留在哪里](../README.md#文件留在哪里)。
 
+### 如何离线识别日语？
+
+先把 [tessdata_fast 的横排日语模型](https://github.com/tesseract-ocr/tessdata_fast/blob/88169441a5a6de8aa40939d709b3db1ab4270774/jpn.traineddata)保存到本机。打开「OCR 文字提取」，添加图片或 PDF，等默认识别结束或点「停止识别」。点「选择日语模型」，选取 `jpn.traineddata` 或它的 gzip 压缩文件。只接受上面链接的版本，校验失败时会保留原有文字。
+
+模型仅用于当前文件中需要 OCR 的页面。要忽略 PDF 文字层，请选「整份 OCR」。关闭或更换文件会恢复内置中英文。智能脱敏和合同对比不使用这个模型。
+
 ### OCR 提取漏字或识别错了，怎样手动检查？
 
 打开「OCR 文字提取」，添加文件或点「试用示例」，逐页对照左侧原始页面和右侧「提取结果」；发现漏字、错字或串行，直接在右侧文本框修改，确认后点「导出 TXT」。PDF 有文字层但图文混排、漏字较多时，切换到「整份 OCR」重新识别可见页面内容；重新识别会覆盖所有页的修改，先导出要保留的文字。操作说明见[七个本地工具](../README.md#features)的 OCR 一行。
@@ -54,6 +60,12 @@ Right-click `LocalDoc.html` and choose **Open with** → a recent desktop versio
 ### How do I keep my results before reloading or closing?
 
 Click the current tool’s export button and wait for the download to finish before reloading, closing the page or replacing a file. Switching tools keeps your current edits, but reloading or closing discards work you have not exported; see [What you can do](../README.md#what-you-can-do) for each tool’s output. Review marks in a comparison are cleared when you change files or recognition settings, scanning OCR again replaces manual edits, and changing redaction settings resets review marks; export a PDF, TXT or images first if you need them. History and language preferences stay in the current browser; moving `LocalDoc.html`, switching browsers or clearing browser data can hide old entries. Select **Export CSV** in **History** (filenames are omitted) if you need to keep the statistics. See [Download the portable ZIP](../README.md#download-the-portable-zip) and the [English guide](../README.md#english).
+
+### How do I read Japanese text offline?
+
+Save the [tessdata_fast model for horizontal Japanese](https://github.com/tesseract-ocr/tessdata_fast/blob/88169441a5a6de8aa40939d709b3db1ab4270774/jpn.traineddata) to your device first. In **Extract Text (OCR)**, add an image or PDF. Wait for the first scan to finish or select **Stop scan**. Select **Choose Japanese model** and open `jpn.traineddata` or a gzip copy. Only the linked version is accepted. If validation fails, your text stays intact.
+
+The model applies only to pages that need OCR in this file. Select **OCR all pages** to ignore a PDF text layer. Closing or replacing the file restores English and Chinese. Smart Redaction and contract comparison keep using the bundled models.
 
 ### How do I check and fix missed OCR text?
 

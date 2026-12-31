@@ -2,6 +2,41 @@ import { expect, test } from '@playwright/test'
 import { PDFDocument } from 'pdf-lib'
 import { readFile } from 'node:fs/promises'
 
+test('explains when Japanese model verification is unavailable without blocking built-in OCR', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(crypto, 'subtle', { value: undefined }))
+  await page.goto('/#ocr')
+  await page.getByRole('button', {name: '试用示例'}).click()
+  await expect(page.getByRole('textbox', {name: '提取的文字'})).toHaveValue(/13800138000/, {timeout: 45_000})
+  await expect(page.getByRole('button', {name: '重新识别'})).toBeEnabled()
+  await expect(page.getByRole('button', {name: '选择日语模型'})).toBeDisabled()
+  await expect(page.getByText(/当前环境无法校验日语模型/)).toBeVisible()
+  await page.locator('.language-switch').click()
+  await expect(page.getByText(/cannot verify Japanese models/)).toBeVisible()
+})
+
+test('a rejected Japanese model leaves the document and edits intact offline', async ({ page, context }) => {
+  const pdf = await PDFDocument.create()
+  pdf.addPage().drawText('Original')
+  await page.goto('/#ocr')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'sample.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()),
+  })
+  const field = page.getByRole('textbox', {name: '提取的文字'})
+  await expect(field).toHaveValue('Original')
+  await expect(page.getByText('tessdata_fast 88169441')).toBeVisible()
+  await field.fill('校对内容')
+  await context.setOffline(true)
+  const picker = page.waitForEvent('filechooser')
+  await page.getByRole('button', {name: '选择日语模型'}).click()
+  await (await picker).setFiles({
+    name: 'jpn.traineddata.gz', mimeType: 'application/gzip', buffer: Buffer.from([0x1f, 0x8b]),
+  })
+  await expect(page.getByRole('alert')).toContainText('日语模型不可用')
+  await expect(field).toHaveValue('校对内容')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', {name: '选择日语模型'})).toBeEnabled()
+})
+
 test('OCR 优先保留 PDF 文字，逐页编辑、切换语言并按页序复制和导出', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {

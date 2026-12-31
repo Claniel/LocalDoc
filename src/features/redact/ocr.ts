@@ -44,7 +44,7 @@ type Progress = (stage: ScanStage, percent: number) => void
 type Output =
   | { kind: 'masks'; report: (page: number, masks: Mask[]) => void }
   | { kind: 'runs'; report: (page: number, runs: Run[]) => void }
-  | { kind: 'text'; report: (page: number, text: string) => void }
+  | { kind: 'text'; model?: { data: Uint8Array; workerPath: string }; report: (page: number, text: string) => void }
 
 export function recognizePages(
   source: Source, queue: number[], signal: AbortSignal,
@@ -70,9 +70,11 @@ export async function runOcr(
   const failure = new Promise<never>((_, reject) => { fail = reject })
   const cancel = () => fail(signal.reason)
   signal.addEventListener('abort', cancel, { once: true })
-  const loading = Tesseract.createWorker(['eng', 'chi_sim'], Tesseract.OEM.LSTM_ONLY, {
+  const model = output.kind === 'text' ? output.model : undefined
+  const languages = model ? [{ code: 'jpn', data: model.data }] : ['eng', 'chi_sim']
+  const loading = Tesseract.createWorker(languages, Tesseract.OEM.LSTM_ONLY, {
     langPath: localAsset('/ocr/lang'),
-    workerPath: localAsset('/ocr/worker.min.js'),
+    workerPath: model?.workerPath ?? localAsset('/ocr/worker.min.js'),
     corePath: localAsset('/ocr/core'),
     workerBlobURL: false,
     cacheMethod: 'none',
@@ -85,7 +87,7 @@ export async function runOcr(
   try {
     const worker = await Promise.race([loading, failure])
     await Promise.race([worker.setParameters({
-      tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT,
+      tessedit_pageseg_mode: model ? Tesseract.PSM.SINGLE_BLOCK : Tesseract.PSM.SPARSE_TEXT,
       user_defined_dpi: '200',
     }), failure])
     for (; current < queue.length; current++) {
