@@ -55,10 +55,18 @@ const ibanFormats = Object.entries(ibanLayouts).map(([layout, countries]) => {
 })
 const iban = new RegExp(`(?<![A-Za-z0-9])(?:${ibanFormats.join('|')})(?![A-Za-z0-9])`, 'g')
 
+const birthDate = /^\d{6}(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])/
+
 export function detect(line: string): Match[] {
   const text = normalize(line)
   const plain = applyRules(text)
-  const ibans = [...text.matchAll(iban)].map((m) => ({ start: m.index, end: m.index + m[0].length }))
+  const ibans = [...text.matchAll(iban)].map((m) => ({ start: m.index, end: m.index + m[0].length })).filter(({ start, end }) => {
+    if (/IBAN[^\p{L}\d]*$/iu.test(text.slice(0, start))) return true
+    // In "PHONE NO 86 13800138000" or "SEE AT 110105 19491231 0023" a word looks like the country code. Each category
+    // can be turned off, so the phone number or the ID keeps its own. 18 digits without a birth date are no ID.
+    return !plain.some((m) => m.kind === 'phone' ? m.start >= start && m.end <= end : m.kind === 'identity'
+      && m.start < end && m.end > start && birthDate.test(text.slice(m.start, m.end).replace(/\D/g, '')))
+  })
   if (!ibans.length) return plain
   let matches = applyRules(text, ibans)
   // Every digit that is found without the IBAN rule stays covered. In "NO1 1234 5678 9012 3456" the label and
