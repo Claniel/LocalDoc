@@ -56,7 +56,28 @@ const ibanFormats = Object.entries(ibanLayouts).map(([layout, countries]) => {
 const iban = new RegExp(`(?<![A-Za-z0-9])(?:${ibanFormats.join('|')})(?![A-Za-z0-9])`, 'g')
 
 export function detect(line: string): Match[] {
-  let text = normalize(line)
+  const text = normalize(line)
+  const plain = applyRules(text)
+  const ibans = [...text.matchAll(iban)].map((m) => ({ start: m.index, end: m.index + m[0].length }))
+  if (!ibans.length) return plain
+  let matches = applyRules(text, ibans)
+  // Every digit that is found without the IBAN rule stays covered. In "NO1 1234 5678 9012 3456" the label and
+  // the first digits look like an IBAN, so the card and that part become one match.
+  for (const found of plain) {
+    const isCovered = (i: number) => matches.some((m) => m.start <= i && i < m.end)
+    if (!text.slice(found.start, found.end).split('').some((c, i) => /[\dx]/i.test(c) && !isCovered(found.start + i))) continue
+    const touching = matches.filter((m) => m.start < found.end && m.end > found.start)
+    matches = matches.filter((m) => !touching.includes(m))
+    matches.push({
+      kind: found.kind,
+      start: Math.min(found.start, ...touching.map((m) => m.start)),
+      end: Math.max(found.end, ...touching.map((m) => m.end)),
+    })
+  }
+  return matches.sort((a, b) => a.start - b.start)
+}
+
+function applyRules(text: string, ibans: { start: number; end: number }[] = []): Match[] {
   const matches: Match[] = []
   // Is there a part of an amount between start and end that has no mask yet? Percentages stay visible.
   const hasMore = (start: number, end: number) => {
@@ -89,14 +110,11 @@ export function detect(line: string): Match[] {
   if (text.includes('@')) {
     add('email', /[a-z0-9_%+-]+(?:\s*\.\s*[a-z0-9_%+-]+)*\s*(?:\(\s*)?@\s*[a-z0-9-]+(?:\s*\.\s*[a-z0-9-]+)*\s*\.\s*[a-z]{2,}/gi)
   }
-  for (const { 0: found, index: start } of text.matchAll(iban)) {
-    const end = start + found.length
-    // "BE 110105 19491231 0023" is a word and an ID, not a Belgian IBAN and another number.
-    const isWord = /^..[ -](?:[ -]*\d){13,18}$/.test(found) && /^[ -]{0,3}\d/.test(text.slice(end))
-    if (isWord || matches.some((m) => m.start < end && m.end > start)) continue
+  for (const { start, end } of ibans) {
+    if (matches.some((m) => m.start < end && m.end > start)) continue
     matches.push({ kind: 'card', start, end })
     // Keep the rules below from finding an ID, a card or an amount in its digits.
-    text = text.slice(0, start) + '#'.repeat(found.length) + text.slice(end)
+    text = text.slice(0, start) + '#'.repeat(end - start) + text.slice(end)
   }
   add('phone', /(?<!\d)\+?86[ -]?1[ -]?[3-9](?:[ -]?\d){9}(?!\d)/g)
   add('identity', /(?<!\d)\d(?:[ -]{0,3}\d){16}[ -]{0,3}(?:x|\d(?!\d))(?![ -]\d(?!\d))/gi)

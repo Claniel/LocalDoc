@@ -64,8 +64,17 @@ describe('redaction', () => {
     expect(found('IBAN DE89 3704 0044 0532 0130 00 500,00 € BIC COBADEFFXXX'))
       .toEqual([['card', 'DE89 3704 0044 0532 0130 00'], ['money', '500,00 €']])
     expect(found('BE68 5390 0754 7034 13812345678')).toEqual([['card', 'BE68 5390 0754 7034'], ['phone', '13812345678']])
-    expect(found('SHOULD BE 110105 19491231 0023')).toEqual([['identity', '110105 19491231 0023']])
+    expect(found('SHOULD BE 110105 19491231 0023')).toEqual([['identity', 'BE 110105 19491231 0023']])
     expect(found('DE 12345 MUSTERSTADT 030 1234567, DE0001346484600000000000000100038')).toEqual([])
+  })
+
+  it('covers the whole card or ID when its label looks like the country code of an IBAN', () => {
+    const found = (line: string) => detect(line).map(({ kind, start, end }) => [kind, line.slice(start, end)])
+    expect(found('Card NO1 1234 5678 9012 3456')).toEqual([['card', 'NO1 1234 5678 9012 3456']])
+    expect(found('DK01 991234 20000101 111X')).toEqual([['identity', 'DK01 991234 20000101 111X']])
+    expect(found('NO93 8601 1117 947 500,00 €')).toEqual([['card', 'NO93 8601 1117 947'], ['money', '500,00 €']])
+    expect(found('NO93 8601 1117 947 138 1234 5678')).toEqual([['card', 'NO93 8601 1117 947'], ['phone', '138 1234 5678']])
+    expect(found('GB29 NWBK 6016 1331 9268 19 1234')).toEqual([['identity', 'GB29 NWBK 6016 1331 9268 19 1234']])
   })
 
   it('retains each independent match without matching dates and short numbers', () => {
